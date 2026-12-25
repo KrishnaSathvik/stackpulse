@@ -603,13 +603,13 @@ function reportCss(t) {
     + '.ft-btn.main{background:' + t.button + ';border-color:' + t.button + ';color:' + t.onAccent + '}\n'
     + '.tbl-panel:focus-visible,.tok-tbl-wrap:focus-visible,.heatmap-section:focus-visible{outline:2px solid ' + t.accent + ';outline-offset:4px}\n'
     + '.ft-btn:focus-visible{outline:2px solid ' + t.accent + ';outline-offset:3px}\n'
-    + '@media (max-width:720px){body{padding:12px 10px 28px}}\n'
+    + '@media (max-width:720px){body{padding:12px 6px 28px}}\n'
     // By the card's own width, not the window's: the PDF keeps the full layout on a phone too.
     + '@container (max-width:680px){.card>*{margin-left:18px;margin-right:18px}.brand{padding-top:24px}.hdr-title{font-size:29px;margin-top:24px}.hdr-sub{font-size:16px}.hero .s-val{font-size:clamp(56px,21cqw,112px);letter-spacing:-2px;margin-left:-2px}.hero .s-lbl{font-size:17px}'
     + '.tiles{gap:10px;margin-top:22px}.tile{padding:14px 16px}.tile .s-val,.tile .s-num{font-size:24px}.pair{grid-template-columns:1fr}.panel{padding:18px}.tok-legend{grid-template-columns:1fr}.donut{gap:20px}.donut svg{width:124px;height:124px}'
     + '.tbl-panel{overflow-x:auto}.tbl-panel table{min-width:480px}.bar-track{width:48px}.hm-wrap{min-width:560px}.footer{padding-bottom:24px;font-size:15px}}\n'
     + '@container (max-width:480px){.card>*{margin-left:12px;margin-right:12px}.panel{padding:18px 14px}.tiles{grid-template-columns:1fr 1fr}.tile:last-child:nth-child(odd){grid-column:1/-1}.s-cov{display:block}.s-cov::before{content:none}.donut{gap:16px}.donut svg{width:108px;height:108px}.leg-item,.m-line{font-size:15px}'
-    + '.tbl-panel table{min-width:0}.tbl-panel{font-size:13px}.tbl-panel th{padding-left:6px;font-size:12px;white-space:normal;vertical-align:bottom}.tbl-panel td{padding-left:6px}.tool-row td{font-size:14px}.model-row .bar-track,.model-id,.c-kind{display:none}.bar-track{width:28px}.model-label{padding-left:0}.bar-val{min-width:0}.bar-wrap{gap:4px}.c-side{width:9px;margin:0}.tbl-panel .cost-h{padding-right:13px}.t-cell{gap:7px;white-space:normal}}\n'
+    + '.tbl-panel table{min-width:0}.tbl-panel{font-size:13px}.tbl-panel th{padding-left:4px;font-size:12px;white-space:normal;vertical-align:bottom}.tbl-panel td{padding-left:4px}.tool-row td{font-size:14px}.model-row .bar-track,.model-id,.c-kind{display:none}.bar-track{width:28px}.model-label{padding-left:0}.bar-val{min-width:0}.bar-wrap{gap:4px}.c-side{width:9px;margin:0}.tbl-panel .cost-h{padding-right:13px}.t-cell{gap:7px;white-space:normal}}\n'
     + 'html.pdf body' + paper + 'html.pdf .card' + paperCard + 'html.pdf .ft-actions{display:none}\n'
     + '@media print{html{background:' + t.surface + '}body' + paper + '.card' + paperCard + '.ft-actions{display:none}.pair,.tiles,.tok-section,.hm-tool,.notes,tr{break-inside:avoid}.panel-head{break-after:avoid}}\n';
 }
