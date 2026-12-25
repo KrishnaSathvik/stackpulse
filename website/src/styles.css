@@ -206,7 +206,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 /* ─── 2. Product story ───────────────────────────────────────────────────── */
 .story__num { font: 600 13px/1.6 var(--font-mono); color: var(--accent-ink); }
 .recap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 40px clamp(40px, 7vw, 110px); align-items: center; }
-.recap__copy { border-top: 1px solid var(--border); padding-top: 28px; display: grid; gap: 18px; justify-items: start; }
+.recap__copy { border-top: 1px solid var(--border); padding-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; justify-items: start; }
 .recap__copy h2 { font-size: var(--fs-h2); margin-top: 4px; }
 .recap__copy p:not(.kicker) { font-size: var(--fs-lede); max-width: 30em; }
 .recap__copy .command { width: 100%; max-width: 430px; margin-top: 10px; }
