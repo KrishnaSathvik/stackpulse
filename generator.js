@@ -328,15 +328,10 @@ export function generateHTML(input) {
       return total > 0;
     });
     if (candidates.length === 0) return metrics[0];
-    // Score each: lower max-share = more balanced = better donut
-    let best = candidates[0];
-    let bestMaxShare = 1;
-    for (const m of candidates) {
-      const total = topLevel.reduce((s, t2) => s + (t2.metrics[m.key] || 0), 0) || 1;
-      const maxShare = Math.max(...topLevel.map(t2 => (t2.metrics[m.key] || 0) / total));
-      if (maxShare < bestMaxShare) { bestMaxShare = maxShare; best = m; }
-    }
-    return best;
+    // The lower the largest share, the more the ring shows. Tokens win a tie.
+    const maxShare = m => Math.max(...topLevel.map(t2 => (t2.metrics[m.key] || 0))) / topLevel.reduce((s, t2) => s + (t2.metrics[m.key] || 0), 0);
+    candidates.sort((a, b) => (b.key === 'tokens_used') - (a.key === 'tokens_used'));
+    return candidates.reduce((best, m) => (maxShare(m) < maxShare(best) ? m : best));
   }
   const primary  = pickDonutMetric();
   const dTotal   = topLevel.reduce((s, t2) => s + (t2.metrics[primary ? primary.key : ''] || 0), 0) || 1;
@@ -367,9 +362,6 @@ export function generateHTML(input) {
   for (const tool of [...legendRows].sort((a, b) => b.metrics[primary.key] - a.metrics[primary.key])) {
     donutLegend += '<div class="leg-item">' + dot(tool.key) + '<span class="leg-name">' + tool.name + '</span><span class="leg-pct">' + share(tool) + '</span></div>';
   }
-  const fullCircle = legendRows.length === 1
-    ? '<circle cx="70" cy="70" r="57.5" fill="none" stroke="' + colorOf(legendRows[0].key) + '" stroke-width="21"/>' : '';
-
   // ── Top models, across tools ───────────────────────────────────────────────
   const modelTotals = new Map();
   for (const m of input.topModels || []) modelTotals.set(m.name, m.tokens);
@@ -378,6 +370,14 @@ export function generateHTML(input) {
     ? '<section class="panel"><div class="panel-head"><h2 class="label">Top models</h2></div>' + topModels.map(([name, n]) =>
         '<div class="m-row"><div class="m-line"><span class="m-name">' + escapeHtml(name) + '</span><span class="m-val">' + fmtTokens(n) + '</span></div>'
         + '<span class="m-track"><span style="width:' + (n / topModels[0][1] * 100).toFixed(1) + '%"></span></span></div>').join('') + '</section>' : '';
+
+  // One tool has no split to show, so its models get the full width.
+  const donutHtml = legendRows.length > 1
+    ? '<section class="panel"><div class="panel-head"><h2 class="label">' + primary.label.replace(/ Used$/, '') + ' by tool</h2></div><div class="donut">'
+      + '<svg viewBox="0 0 140 140" font-family="' + SVG_FONT + '" role="img" aria-label="' + primary.label + ' by tool: ' + legendRows.map(tool => tool.name + ' ' + share(tool)).join(', ') + '">' + donutSegs
+      + '<text x="70" y="77" text-anchor="middle" font-size="19" fill="' + t.text + '" font-weight="700">' + fmtVal(totals[primary.key], primary) + '</text></svg>'
+      + '<div class="legend">' + donutLegend + '</div></div></section>' : '';
+  const pairHtml = donutHtml || modelsHtml ? '<div class="pair' + (donutHtml && modelsHtml ? '' : ' one') + '">' + donutHtml + modelsHtml + '</div>' : '';
 
   // ── Share URL ──────────────────────────────────────────────────────────────
   const shareToolLines = rawTools.filter(t2 => !t2.isModelRow).slice(0, 5).map(tool => {
@@ -457,16 +457,7 @@ export function generateHTML(input) {
   + (hdrSub ? '  <div class="hdr-sub">' + hdrSub + '</div>\n' : '')
   + '  ' + heroHtml + '\n'
   + '  ' + tilesHtml + '\n'
-  + '  <div class="pair' + (modelsHtml ? '' : ' one') + '">\n'
-  + '    <section class="panel"><div class="panel-head"><h2 class="label">' + (primary ? primary.label.replace(/ Used$/, '') : 'Usage') + ' by tool</h2></div><div class="donut">\n'
-  + '      <svg viewBox="0 0 140 140" font-family="' + SVG_FONT + '" role="img" aria-label="' + (primary ? primary.label : 'Breakdown') + ' by tool: ' + legendRows.map(tool => tool.name + ' ' + share(tool)).join(', ') + '">\n'
-  + (fullCircle || donutSegs || '<circle cx="70" cy="70" r="57.5" fill="none" stroke="' + t.border + '" stroke-width="21"/>')
-  + '\n        <text x="70" y="77" text-anchor="middle" font-size="19" fill="' + t.text + '" font-weight="700">' + fmtVal(primary ? totals[primary.key] : null, primary) + '</text>\n'
-  + '      </svg>\n'
-  + '      <div class="legend">' + donutLegend + '</div>\n'
-  + '    </div></section>\n'
-  + (modelsHtml ? '    ' + modelsHtml + '\n' : '')
-  + '  </div>\n'
+  + (pairHtml ? '  ' + pairHtml + '\n' : '')
   + '  <div class="panel tbl-section">\n'
   + '    <div class="tbl-panel" tabindex="0" role="region" aria-label="Usage by tool and model">\n'
   + '      <table>\n'
@@ -531,6 +522,7 @@ function reportCss(t) {
     + '.tiles{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px;margin-top:28px}\n'
     + '.panel,.tile{background:' + t.surfaceAlt + ';border:1px solid ' + t.border + ';border-radius:18px}\n'
     + '.tile{padding:20px 24px}\n'
+    + '.hero,.tiles{font-variant-numeric:normal}\n'
     + '.tile .s-val,.tile .s-num{font-size:32px;font-weight:700;letter-spacing:-.5px;line-height:1.2}\n'
     + '.tile .s-lbl{font-size:16px;font-weight:500;color:' + t.textMuted + ';margin-top:4px}\n'
     + '.panel{padding:24px 28px;margin-top:14px;min-width:0}\n'
@@ -614,8 +606,10 @@ function reportCss(t) {
     + '@media (max-width:720px){body{padding:12px 10px 28px}}\n'
     // By the card's own width, not the window's: the PDF keeps the full layout on a phone too.
     + '@container (max-width:680px){.card>*{margin-left:18px;margin-right:18px}.brand{padding-top:24px}.hdr-title{font-size:29px;margin-top:24px}.hdr-sub{font-size:16px}.hero .s-val{font-size:clamp(56px,21cqw,112px);letter-spacing:-2px;margin-left:-2px}.hero .s-lbl{font-size:17px}'
-    + '.tiles{grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}.tile{padding:14px 16px}.tile .s-val,.tile .s-num{font-size:24px}.pair{grid-template-columns:1fr}.panel{padding:18px}.tok-legend{grid-template-columns:1fr}.donut{gap:20px}.donut svg{width:124px;height:124px}'
-    + '.tbl-panel{overflow-x:auto}.tbl-panel table{min-width:480px}.bar-track{width:48px}.hm-wrap{min-width:680px}.footer{padding-bottom:24px;font-size:15px}}\n'
+    + '.tiles{gap:10px;margin-top:22px}.tile{padding:14px 16px}.tile .s-val,.tile .s-num{font-size:24px}.pair{grid-template-columns:1fr}.panel{padding:18px}.tok-legend{grid-template-columns:1fr}.donut{gap:20px}.donut svg{width:124px;height:124px}'
+    + '.tbl-panel{overflow-x:auto}.tbl-panel table{min-width:480px}.bar-track{width:48px}.hm-wrap{min-width:560px}.footer{padding-bottom:24px;font-size:15px}}\n'
+    + '@container (max-width:480px){.tiles{grid-template-columns:1fr 1fr}.tile:last-child:nth-child(odd){grid-column:1/-1}.s-cov{display:block}.s-cov::before{content:none}.donut{gap:16px}.donut svg{width:108px;height:108px}.leg-item,.m-line{font-size:15px}'
+    + '.tbl-panel table{min-width:0}.tbl-panel{font-size:14px}.tbl-panel th{padding-left:8px;font-size:13px;white-space:normal;vertical-align:bottom}.tbl-panel td{padding-left:8px}.tool-row td{font-size:15px}.model-row .bar-track,.model-id,.c-kind{display:none}.bar-track{width:28px}.model-label{padding-left:0}.bar-val{min-width:0}.bar-wrap{gap:4px}.c-side{width:9px;margin:0}.tbl-panel .cost-h{padding-right:13px}.t-cell{gap:7px;white-space:normal}}\n'
     + 'html.pdf body' + paper + 'html.pdf .card' + paperCard + 'html.pdf .ft-actions{display:none}\n'
     + '@media print{html{background:' + t.surface + '}body' + paper + '.card' + paperCard + '.ft-actions{display:none}.pair,.tiles,.tok-section,.hm-tool,.notes,tr{break-inside:avoid}.panel-head{break-after:avoid}}\n';
 }
