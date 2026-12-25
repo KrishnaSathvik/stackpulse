@@ -68,8 +68,10 @@ test('Kilo Code reads its own extension row only', { skip }, async (t) => {
 test('Cursor counts composer sessions and dates; hostile paths are not executed', { skip }, async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'sp-cursor-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const sentinel = join(root, 'PWNED');
-  const baseDir = join(root, `User "$(touch ${sentinel})" \`touch ${sentinel}\``);
+  // Windows forbids quotes and slashes in names, so there the name uses cmd.exe's own operators.
+  const win = process.platform === 'win32';
+  const sentinel = win ? 'PWNED' : join(root, 'PWNED');
+  const baseDir = join(root, win ? 'User & copy nul PWNED & $(copy nul PWNED) %PATH%' : `User "$(touch ${sentinel})" \`touch ${sentinel}\``);
   makeDb(join(baseDir, 'globalStorage', 'state.vscdb'), {
     cursorDiskKV: {
       'composerData:a': { _v: 3, composerId: 'a', createdAt: day('2026-08-01T12:00:00Z') },
