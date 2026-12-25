@@ -17,14 +17,14 @@ const png = (svg, width, defaultFontFamily) => new Resvg(svg, { fitTo: { mode: '
 
 // ── Terminal ────────────────────────────────────────────────────────────────
 const capture = JSON.parse(readFileSync(new URL('../src/data/terminal-capture.json', import.meta.url), 'utf-8'));
-const COLOR = { default: '#e2e8f0', white: '#e2e8f0', green: '#4ade80', cyan: '#22d3ee', magenta: '#f0abfc', red: '#f87171', yellow: '#fbbf24' };
+const COLOR = { default: '#e2e8f0', white: '#e2e8f0', green: '#4ade80', accent: '#60a5fa', magenta: '#f0abfc', red: '#f87171', yellow: '#fbbf24' };
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const SIZE = 13, CW = SIZE * 0.6, LH = 15, X = 22, W = 500, BAR = 35;
 // Every character sits on the terminal's grid, so fallback glyphs (✓ ❯ ─) cannot shift a column.
 const put = (x, y, s, fill, bold) => s.trim() === '' ? '' :
   `<text y="${y}" x="${[...s].map((_, i) => (x + i * CW).toFixed(2)).join(' ')}" fill="${fill}"${bold ? ' font-weight="700"' : ''} xml:space="preserve">${esc(s)}</text>`;
 let y = BAR + 29;
-const rows = [put(X, y, '~/Projects', '#2dd4bf') + put(X + 11 * CW, y, '$ npx stackpulse', COLOR.default)];
+const rows = [put(X, y, '~/Projects', '#60a5fa') + put(X + 11 * CW, y, '$ npx stackpulse', COLOR.default)];
 y += 4;
 for (const spans of capture.menu) {
   y += LH;
@@ -41,8 +41,8 @@ for (const spans of capture.menu) {
 const H = y + 22;
 const dots = ['#ff5f57', '#febc2e', '#28c840'].map((c, i) => `<circle cx="${20 + i * 19}" cy="18" r="5.5" fill="${c}"/>`).join('');
 writeFileSync(join(assetsDir, 'cli-dark.png'), png(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="'JetBrains Mono','DejaVu Sans Mono'" font-size="${SIZE}">
-<clipPath id="r"><rect width="${W}" height="${H}" rx="12"/></clipPath><g clip-path="url(#r)"><rect width="${W}" height="${H}" fill="#0b0f14"/><rect width="${W}" height="${BAR}" fill="#111827"/><rect y="${BAR}" width="${W}" height="1" fill="#1f2937"/></g>
-<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="11.5" fill="none" stroke="#1f2937"/>${dots}<text x="80" y="22" font-size="12" fill="#7b8aa0">zsh — stackpulse</text>${rows.join('')}</svg>`, W * 2, 'JetBrains Mono'));
+<clipPath id="r"><rect width="${W}" height="${H}" rx="12"/></clipPath><g clip-path="url(#r)"><rect width="${W}" height="${H}" fill="#0a0a0a"/><rect width="${W}" height="${BAR}" fill="#141414"/><rect y="${BAR}" width="${W}" height="1" fill="#262626"/></g>
+<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="11.5" fill="none" stroke="#262626"/>${dots}<text x="80" y="22" font-size="12" fill="#8a8a8a">zsh — stackpulse</text>${rows.join('')}</svg>`, W * 2, 'JetBrains Mono'));
 
 // ── Recap ───────────────────────────────────────────────────────────────────
 const page = readFileSync(recapHtml, 'utf-8');

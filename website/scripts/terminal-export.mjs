@@ -18,6 +18,8 @@ import { join } from 'node:path';
 const [dir, outFile, colsArg = '100', suffix = ''] = process.argv.slice(2);
 const COLS = Number(colsArg);
 const { Terminal } = createRequire(import.meta.url)(process.env.XTERM);
+// The CLI's accent is an exact blue; everything else is one of the terminal's own colours.
+const ACCENT = 0x3B82F6;
 const COLORS = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'];
 
 async function screen(file) {
@@ -31,7 +33,7 @@ async function screen(file) {
     for (let x = 0; x < term.cols; x++) {
       const cell = line.getCell(x);
       if (!cell || cell.getWidth() === 0) continue;
-      const c = cell.isFgDefault() ? 'default' : cell.isFgPalette() ? COLORS[cell.getFgColor() % 8] : 'default';
+      const c = cell.isFgDefault() ? 'default' : cell.isFgPalette() ? COLORS[cell.getFgColor() % 8] : cell.getFgColor() === ACCENT ? 'accent' : 'default';
       const b = !!cell.isBold();
       const ch = cell.getChars() || ' ';
       const last = spans[spans.length - 1];

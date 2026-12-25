@@ -105,7 +105,7 @@ const STORY = [
   { key: 'tokens', title: 'See what your tokens are made of',
     text: 'Cache reads, cache writes, output and uncached input, so a large token total is easy to read.' },
   { key: 'activity', title: 'Explore activity over time',
-    text: 'A year of daily activity, one block per tool, so you can see when each one actually gets used.' },
+    text: 'A year of daily activity for each tool. Brighter days are busier days.' },
 ];
 
 // What the report shows, as a plain list. The full report itself is in the themes section.
@@ -244,7 +244,7 @@ export function Tools() {
 
 // ── 5. Report themes ────────────────────────────────────────────────────────
 export function Themes() {
-  const [selected, setSelected] = useState('cosmic');
+  const [selected, setSelected] = useState('dark');
   const [open, setOpen] = useState(false);     // the full report is collapsed until asked for
   const [zoom, dialog] = useZoom();
   const refs = useRef({});

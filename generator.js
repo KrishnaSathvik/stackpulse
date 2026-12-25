@@ -115,17 +115,19 @@ export function generateHTML(input) {
   // Tokens and cost get a bar, scaled to the largest row that has one. A tool split
   // into models shows its total; the bars are on the models.
   const barMax = {};
-  for (const k of ['tokens_used', 'cost_usd']) barMax[k] = Math.max(...tools.filter(tool => !tool.isParentHeader).map(tool => Number(tool.metrics[k]) || 0), 0);
+  // With more than three columns only the first of the two has room for one.
+  const barKeys = ['tokens_used', 'cost_usd'].filter(k => metrics.some(m => m.key === k)).slice(0, metrics.length > 3 ? 1 : 2);
+  for (const k of barKeys) barMax[k] = Math.max(...tools.filter(tool => !tool.isParentHeader).map(tool => Number(tool.metrics[k]) || 0), 0);
   // Room beside each cost for its marks and source, so the amounts stay in one column.
   const costNotes = topLevel.some(tool => isKnown(tool.metrics.cost_usd) && (KIND[tool.costInfo?.kind] || isPartialCost(tool.costInfo) || tierTools.includes(tool)));
   const cell = (tool, metric) => {
     const val = tool.metrics[metric.key] ?? null;
     const isCost = metric.key === 'cost_usd';
     // Models carry only tokens and cost; an empty cell says less than a row of dashes.
-    if (tool.isModelRow && val == null && !(metric.key in barMax)) return '<td></td>';
+    if (tool.isModelRow && val == null && metric.key !== 'tokens_used' && !isCost) return '<td></td>';
     const bar = val > 0 && barMax[metric.key] > 0 && !tool.isParentHeader
       ? '<span class="bar-track"><span class="bar-fill" style="width:' + Math.min(val / barMax[metric.key] * 100, 100).toFixed(1) + '%;background:' + colorOf(tool.key) + '"></span></span>' : '';
-    return '<td><div class="bar-wrap">' + bar
+    return '<td' + (isCost ? ' class="cost"' : '') + '><div class="bar-wrap">' + bar
       + '<span class="bar-val"' + (isKnown(val) ? '' : ' title="Not available from this tool&#39;s local data"') + '>' + fmtVal(val, metric) + '</span>'
       + (isCost && costNotes ? '<span class="c-side">' + costMark(tool, metric, val) + (tool.isModelRow ? '' : costKind(tool, metric, val)) + '</span>' : '')
       + '</div></td>';
@@ -316,9 +318,10 @@ export function generateHTML(input) {
   const lead = metrics.find(m => m.key === 'tokens_used' && totals[m.key] > 0) || metrics.find(m => totals[m.key] > 0) || metrics[0];
   const heroHtml = lead ? figure(lead, 'hero', lead.key === 'cost_usd' ? '' : ' with AI coding tools') : '';
   const tiles = metrics.filter(m => m !== lead).map(m => figure(m, 'tile'));
-  tiles.splice(1, 0, '<div class="tile"><div class="s-num">' + topLevel.length + '</div><div class="s-lbl">' + (topLevel.length === 1 ? 'tool used' : 'tools used') + '</div></div>');
-  const perRow = tiles.length <= 4 ? tiles.length : tiles.length === 7 || tiles.length === 8 ? 4 : 3;
-  const tilesHtml = '<div class="tiles" style="--n:' + perRow + '">' + tiles.join('') + '</div>';
+  // The number of tools fills the row when there is a gap for it.
+  if (![4, 6].includes(tiles.length)) tiles.splice(1, 0, '<div class="tile"><div class="s-num">' + topLevel.length + '</div><div class="s-lbl">' + (topLevel.length === 1 ? 'tool used' : 'tools used') + '</div></div>');
+  const perRow = tiles.length <= 4 ? tiles.length : tiles.length > 6 ? 4 : 3;
+  const tilesHtml = '<div class="tiles' + (perRow === 4 ? ' four' : '') + '" style="--n:' + perRow + '">' + tiles.join('') + '</div>';
 
   // ── Donut — auto-pick the most visually useful metric ───────────────────
   // Pick the metric where no single tool dominates >85%, preferring tokens > cost > sessions
@@ -430,7 +433,7 @@ export function generateHTML(input) {
 
   const colHeaders = metrics.map(m => '<th scope="col"' + (m.key === 'cost_usd' && costNotes ? ' class="cost-h"' : '') + '>' + m.label + '</th>').join('');
 
-  const css = reportCss(t);
+  const css = reportCss(t, metrics.length);
 
   // ── HTML output (plain string concat — NO nested template literals) ────────
   return '<!DOCTYPE html>\n'
@@ -498,7 +501,8 @@ const CARD_W = 960;
 const SVG_FONT = FONT.replace(/'/g, '');   // inside a double-quoted attribute
 
 /** The report's look: the yearly recap's, with room for the details. */
-function reportCss(t) {
+function reportCss(t, columns) {
+  const gap = columns > 3 ? 14 : 24;   // between table columns
   const paper = '{display:block;min-height:0;padding:0;background:' + t.surface + '}';
   const paperCard = '{width:' + CARD_W + 'px;border:0;border-radius:0}';
   return ''
@@ -520,6 +524,7 @@ function reportCss(t) {
     + '.s-cov::before{content:" \\00b7  "}\n'
     + '.s-flag{font-size:.5em;font-weight:600;color:' + t.label + ';margin-left:3px;letter-spacing:0;line-height:0}\n'
     + '.tiles{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px;margin-top:28px}\n'
+    + '.four .s-cov{display:block}.four .s-cov::before{content:none}.four .tile{padding:20px}\n'
     + '.panel,.tile{background:' + t.surfaceAlt + ';border:1px solid ' + t.border + ';border-radius:18px}\n'
     + '.tile{padding:20px 24px}\n'
     + '.hero,.tiles{font-variant-numeric:normal}\n'
@@ -549,9 +554,9 @@ function reportCss(t) {
     + 'table{width:100%;border-collapse:collapse}\n'
     + 'th{font-size:14px;font-weight:500;color:' + t.textMuted + ';text-align:right;white-space:nowrap}\n'
     + 'th:first-child{text-align:left}\n'
-    + '.tbl-panel th:first-child{width:35%}\n'
-    + '.tbl-panel th{padding:0 0 10px 24px}\n'
-    + '.tbl-panel td{padding:6px 0 6px 24px;vertical-align:middle}\n'
+    + '.tbl-panel th:first-child{width:' + (columns > 3 ? 32 : 35) + '%}\n'
+    + '.tbl-panel th{padding:0 0 10px ' + gap + 'px}\n'
+    + '.tbl-panel td{padding:6px 0 6px ' + gap + 'px;vertical-align:middle}\n'
     + '.tbl-panel th:first-child,.tbl-panel td:first-child{padding-left:0}\n'
     + '.tbl-panel .cost-h{padding-right:44px}\n'
     + '.tool-row td{border-top:1px solid ' + t.border + ';padding-top:16px;font-size:17px;font-weight:700}\n'
@@ -565,6 +570,7 @@ function reportCss(t) {
     + '.bar-track{width:76px;flex:none}\n'
     + '.bar-val{min-width:74px;text-align:right;white-space:nowrap}\n'
     + '.model-row .bar-val{font-weight:500}\n'
+    + (columns > 3 ? '.cost .bar-val{margin-left:12px}\n' : '')
     + '.c-side{width:32px;flex:none;white-space:nowrap;margin-left:-4px}\n'
     + '.c-side .s-flag{font-size:12px;margin:0 2px 0 0}\n'
     + '.c-kind{font-size:13px;font-weight:400;color:' + t.textMuted + '}\n'
@@ -609,7 +615,7 @@ function reportCss(t) {
     + '.tiles{gap:10px;margin-top:22px}.tile{padding:14px 16px}.tile .s-val,.tile .s-num{font-size:24px}.pair{grid-template-columns:1fr}.panel{padding:18px}.tok-legend{grid-template-columns:1fr}.donut{gap:20px}.donut svg{width:124px;height:124px}'
     + '.tbl-panel{overflow-x:auto}.tbl-panel table{min-width:480px}.bar-track{width:48px}.hm-wrap{min-width:560px}.footer{padding-bottom:24px;font-size:15px}}\n'
     + '@container (max-width:480px){.card>*{margin-left:12px;margin-right:12px}.panel{padding:18px 14px}.tiles{grid-template-columns:1fr 1fr}.tile:last-child:nth-child(odd){grid-column:1/-1}.s-cov{display:block}.s-cov::before{content:none}.donut{gap:16px}.donut svg{width:108px;height:108px}.leg-item,.m-line{font-size:15px}'
-    + '.tbl-panel table{min-width:0}.tbl-panel{font-size:13px}.tbl-panel th{padding-left:4px;font-size:12px;white-space:normal;vertical-align:bottom}.tbl-panel td{padding-left:4px}.tool-row td{font-size:14px}.model-row .bar-track,.model-id,.c-kind{display:none}.bar-track{width:28px}.model-label{padding-left:0}.bar-val{min-width:0}.bar-wrap{gap:4px}.c-side{width:9px;margin:0}.tbl-panel .cost-h{padding-right:13px}.t-cell{gap:7px;white-space:normal}}\n'
+    + '.tbl-panel table{min-width:0}.tbl-panel{font-size:13px}.tbl-panel th{padding-left:4px;font-size:12px;white-space:normal;vertical-align:bottom}.tbl-panel td{padding-left:4px}.tool-row td{font-size:14px}.model-row .bar-track,.model-id,.c-kind{display:none}.bar-track{width:28px}.model-label{padding-left:0}.tbl-panel .bar-val{min-width:0;margin-left:0}.bar-wrap{gap:4px}.c-side{width:9px;margin:0}.tbl-panel .cost-h{padding-right:13px}.t-cell{gap:7px;white-space:normal}}\n'
     + 'html.pdf body' + paper + 'html.pdf .card' + paperCard + 'html.pdf .ft-actions{display:none}\n'
     + '@media print{html{background:' + t.surface + '}body' + paper + '.card' + paperCard + '.ft-actions{display:none}.pair,.tiles,.tok-section,.hm-tool,.notes,tr{break-inside:avoid}.panel-head{break-after:avoid}}\n';
 }

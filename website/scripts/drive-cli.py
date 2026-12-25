@@ -15,7 +15,7 @@ from wizard_pty import Session, ENTER, DOWN
 repo, home, out = sys.argv[1], sys.argv[2], sys.argv[3]
 cols = int(sys.argv[4]) if len(sys.argv) > 4 else 100
 os.makedirs(out, exist_ok=True)
-env = {**os.environ, 'HOME': home, 'USERPROFILE': home, 'TZ': 'UTC', 'TERM': 'xterm-256color', 'FORCE_COLOR': '1'}
+env = {**os.environ, 'HOME': home, 'USERPROFILE': home, 'TZ': 'UTC', 'TERM': 'xterm-256color', 'FORCE_COLOR': '3', 'COLORTERM': 'truecolor'}
 env.pop('NO_COLOR', None)
 s = Session(['node', os.path.join(repo, 'index.js')], env, out, cols=cols)
 

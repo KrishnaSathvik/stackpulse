@@ -1,6 +1,6 @@
 /* ═══ StackPulse — design system ═══════════════════════════════════════════
    Editorial × developer product. Ink type, hairline rules, one accent family
-   (teal → green), and the report's own activity cells as the signature motif. */
+   (blue), and the report's own green activity cells as the signature motif. */
 
 :root {
   /* colour */
@@ -13,21 +13,21 @@
   --muted: #667085;
   --border: #e4e4e7;
   --border-strong: #d4d4d8;
-  --accent: #0891a2;          /* decorative / large */
-  --accent-ink: #0e7490;      /* text-safe on white (5.4:1) */
-  --accent-2: #20b486;
-  --blue: #2e6be6;
+  --accent: #2563eb;          /* decorative / large */
+  --accent-ink: #1d4ed8;      /* text-safe on white (6.7:1) */
+  --accent-2: #3b82f6;
+  --blue: #2563eb;
   --accent-soft: rgba(0, 0, 0, 0.04);
-  --accent-line: rgba(8, 145, 162, 0.28);
-  --grad: linear-gradient(100deg, #0891a2 0%, #0d9b94 40%, #20b486 100%);
+  --accent-line: rgba(37, 99, 235, 0.28);
+  --grad: linear-gradient(100deg, #1d4ed8 0%, #2563eb 45%, #3b82f6 100%);
   --report-bg: #ffffff;
   --term-bg: #0a0a0a;
   --term-bar: #141414;
   --term-border: #262626;
   --tile: #ffffff;
-  --focus: #2e6be6;
+  --focus: #2563eb;
   /* cells */
-  --cf-0: #eef2f6; --cf-1: #d3f0eb; --cf-2: #9fdfd3; --cf-3: #4cc3b3; --cf-4: #0891a2;
+  --cf-0: #f0f0f1; --cf-1: #8fe3a8; --cf-2: #3cc865; --cf-3: #1f9a48; --cf-4: #14602f;
   /* elevation */
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
   --shadow-md: 0 1px 2px rgba(16, 24, 40, 0.04), 0 12px 28px -14px rgba(16, 24, 40, 0.16);
@@ -57,20 +57,20 @@
   --muted: #8a8a8a;
   --border: #262626;
   --border-strong: #3a3a3a;
-  --accent: #2dd4bf;
-  --accent-ink: #5eead4;
-  --accent-2: #34d399;
+  --accent: #3b82f6;
+  --accent-ink: #60a5fa;
+  --accent-2: #60a5fa;
   --blue: #60a5fa;
   --accent-soft: rgba(255, 255, 255, 0.06);
-  --accent-line: rgba(45, 212, 191, 0.3);
-  --grad: linear-gradient(100deg, #22d3ee 0%, #2dd4bf 45%, #4ade80 100%);
-  --report-bg: #111113;
+  --accent-line: rgba(59, 130, 246, 0.35);
+  --grad: linear-gradient(100deg, #3b82f6 0%, #60a5fa 60%, #93c5fd 100%);
+  --report-bg: #0a0a0a;
   --term-bg: #0a0a0a;
   --term-bar: #141414;
   --term-border: #262626;
   --tile: #f8fafc;
   --focus: #60a5fa;
-  --cf-0: #101926; --cf-1: #0f2c33; --cf-2: #11504f; --cf-3: #168678; --cf-4: #2dd4bf;
+  --cf-0: #161616; --cf-1: #14532d; --cf-2: #15803d; --cf-3: #22c55e; --cf-4: #4ade80;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 14px 30px -16px rgba(0, 0, 0, 0.7);
   --shadow-xl: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 30px 70px -30px rgba(0, 0, 0, 0.9);
@@ -148,13 +148,14 @@ code, kbd, pre { font-family: var(--font-mono); }
 .terminal__title { font: 500 12px/1 var(--font-mono); color: #7b8aa0; }
 .terminal__body { margin: 0; padding: 14px 18px 16px; font: 400 13px/1.7 var(--font-mono); white-space: pre; overflow-x: auto; scrollbar-width: thin; }
 .terminal__cmd { color: #e2e8f0; margin-bottom: 4px; }
-.terminal__cmd b { color: #2dd4bf; font-weight: 500; }
+.terminal__cmd b { color: #60a5fa; font-weight: 500; }
 /* Captured terminal colours. Default text is the terminal's own foreground, as in the CLI. */
 .terminal__body--narrow { display: none; }
 .t-default { color: #e2e8f0; }
 .t-white { color: #e2e8f0; }
 .t-green { color: #4ade80; }
 .t-cyan { color: #22d3ee; }
+.t-accent { color: #60a5fa; }
 .t-magenta { color: #f0abfc; }
 .t-red { color: #f87171; }
 .t-brown { color: #fbbf24; }
@@ -163,7 +164,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 /* Command copy */
 .command { display: flex; align-items: center; gap: 12px; width: 100%; background: var(--term-bg); color: #e2e8f0; border: 1px solid var(--term-border); border-radius: 14px; padding: 7px 7px 7px 22px; font: 500 18px/1 var(--font-mono); box-shadow: 0 18px 36px -20px rgba(0, 0, 0, .45); }
 :root[data-theme='dark'] .command { border-color: var(--border-strong); box-shadow: none; }
-.command__prompt { color: #2dd4bf; user-select: none; }
+.command__prompt { color: #60a5fa; user-select: none; }
 .command__text { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 13px 0; scrollbar-width: none; }
 .command__btn { display: inline-flex; align-items: center; gap: 8px; flex: none; border: 1px solid rgba(148, 163, 184, .22); background: rgba(148, 163, 184, .1); color: #e2e8f0; border-radius: 9px; padding: 11px 15px; cursor: pointer; font: 600 13.5px/1 var(--font-sans); transition: background-color .15s, border-color .15s, color .15s; }
 .command__btn:hover { background: rgba(148, 163, 184, .2); }
@@ -401,9 +402,9 @@ code, kbd, pre { font-family: var(--font-mono); }
 .codeblock__copy.is-copied { color: #4ade80; }
 .codeblock__body { margin: 0; padding: 14px 16px; color: #e5e5e5; font-size: 13.5px; line-height: 1.7; overflow-x: auto; }
 .codeblock__body .line { display: block; white-space: pre; }
-.codeblock__ps { color: #2dd4bf; user-select: none; }
+.codeblock__ps { color: #60a5fa; user-select: none; }
 .lang-yaml { color: #cbd5e1; }
-.y-key { color: #5eead4; }
+.y-key { color: #93c5fd; }
 .y-val { color: #fcd34d; }
 .y-item { color: #e2e8f0; }
 .y-dash { color: #737373; }

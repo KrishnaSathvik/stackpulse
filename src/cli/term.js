@@ -5,8 +5,9 @@
  *
  * Colour rules (light and dark terminals alike):
  *   - ordinary text uses the terminal's own foreground: never white, never dim
- *   - accents are cyan / green / red / magenta, which read on both backgrounds
- *     (blue is too dark on black, yellow too pale on white)
+ *   - the accent is the report's blue, a shade that reads on both backgrounds; terminals
+ *     with only 16 colours get cyan, because their blue is too dark on black
+ *   - states are green / red / magenta (yellow is too pale on white)
  *   - every state also carries a symbol or word, so nothing depends on colour
  * chalk detects the terminal's colour depth and FORCE_COLOR, but on a TTY it
  * ignores NO_COLOR, so that is applied here (https://no-color.org: any
@@ -22,9 +23,11 @@ export function colorLevel(env = process.env, detected = chalk.level) {
 }
 chalk.level = colorLevel();
 
+const accent = (s) => (chalk.level >= 3 ? chalk.hex('#3B82F6') : chalk.level === 2 ? chalk.ansi256(33) : chalk.cyan)(s);
+
 export const ui = {
-  brand:   (s) => chalk.bold.cyan(s),
-  accent:  (s) => chalk.cyan(s),
+  brand:   (s) => chalk.bold(accent(s)),
+  accent,
   strong:  (s) => chalk.bold(s),
   ok:      (s) => chalk.green(s),
   warn:    (s) => chalk.magenta(s),

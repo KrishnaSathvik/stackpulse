@@ -61,13 +61,13 @@ export const FEATURES = [
 // Report themes, in the order the CLI offers them. `bg` is sampled from the real
 // report; `glow` tints the website's preview stage.
 export const REPORT_THEMES = [
-  { key: 'dark', name: 'Dark', vibe: 'Terminal noir', bg: '#111113', glow: '#64748b' },
-  { key: 'light', name: 'Light', vibe: 'Clean minimal', bg: '#ffffff', glow: '#0891b2' },
-  { key: 'cosmic', name: 'Cosmic', vibe: 'Deep space', bg: '#090f1f', glow: '#6366f1' },
-  { key: 'forge', name: 'Forge', vibe: 'Amber heat', bg: '#160e03', glow: '#f59e0b' },
-  { key: 'arctic', name: 'Arctic', vibe: 'Ice blue', bg: '#ffffff', glow: '#38bdf8' },
-  { key: 'verdant', name: 'Verdant', vibe: 'Forest green', bg: '#08120a', glow: '#22c55e' },
-  { key: 'neon', name: 'Neon', vibe: 'Pink synthwave', bg: '#140121', glow: '#ec4899' },
+  { key: 'dark', name: 'Dark', vibe: 'Black and blue', bg: '#0a0a0a', glow: '#3b82f6' },
+  { key: 'light', name: 'Light', vibe: 'Clean white', bg: '#ffffff', glow: '#2563eb' },
+  { key: 'cosmic', name: 'Cosmic', vibe: 'Deep space', bg: '#090e1a', glow: '#7c8cff' },
+  { key: 'forge', name: 'Forge', vibe: 'Warm orange', bg: '#110e0c', glow: '#f9812a' },
+  { key: 'arctic', name: 'Arctic', vibe: 'Ice blue', bg: '#ffffff', glow: '#0284c7' },
+  { key: 'verdant', name: 'Verdant', vibe: 'Forest green', bg: '#0a100c', glow: '#22c55e' },
+  { key: 'neon', name: 'Neon', vibe: 'Night pink', bg: '#0f0a15', glow: '#e066f5' },
 ];
 
 // What a few tools record, for the "metrics" feature (from TOOLS above).
@@ -130,7 +130,7 @@ export const METRIC_KEYS = [
 ];
 export const TOOL_KEYS = ['claude_code', 'codex', 'opencode', 'amp', 'pi', 'gemini', 'qwen', 'kimi', 'cursor', 'antigravity', 'roocode', 'kilocode', 'aider'];
 
-// Docs content. Every command and flag here matches `stackpulse --help` (3.5.0).
+// Docs content. Every command and flag here matches `stackpulse --help` (3.6.0).
 // Text in backticks renders as inline code.
 export const DOCS = {
   // CLI reference: [flag or command, purpose, example]; grouped for scanning.
@@ -160,7 +160,7 @@ export const DOCS = {
   // Understanding results: [what you see, what it means]. The only place these are explained.
   results: [
     ['Sessions', 'Conversations or sessions, counted the way each tool records them. Roo Code records tasks.'],
-    ['Activity', 'A year of days with usage, one row per tool. Active days count each date once.'],
+    ['Activity', 'A year of days with usage, one grid per tool. The brighter the square, the busier that day was for that tool. Active days count each date once.'],
     ['Cache reads', 'Context the model reads again on each turn. Usually most of the total, priced far below new input, and not newly written text.'],
     ['Cache writes', 'Context stored for reuse on later turns.'],
     ['Output', 'Text the models generated.'],
@@ -194,7 +194,7 @@ export const DOCS = {
     ['Node.js', '20.12 or newer. 22.13 or newer is recommended.'],
     ['SQLite', 'Cursor, Roo Code and Kilo Code are read from SQLite: built into Node 22.5+, or install the `sqlite3` command-line tool on Node 20.'],
     ['Systems', 'Verified on macOS and Linux. Windows is not verified.'],
-    ['Privacy', 'Reads files already on your disk. No account or API key, and nothing is uploaded. npx downloads the package from npm; the report loads its fonts from Google Fonts when opened.'],
+    ['Privacy', 'Reads files already on your disk. No account or API key, and nothing is uploaded. npx downloads the package from npm. The report loads nothing from the internet when you open it.'],
   ],
   troubleshooting: [
     ['A tool you use is not found', 'StackPulse reads each tool’s default location. Choose Customize report and select the tool to enter its numbers.'],

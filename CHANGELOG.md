@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.6.0 — 2026-12-25
+
+### A new look for the report
+- The report now matches the 2026 recap: your total in big numbers, sessions by tool, your top models,
+  and black, white and blue in place of orange and purple.
+- **Activity** is easy to see. Each tool's days are split evenly into four shades, so one very busy day no
+  longer makes all the others look empty.
+- All seven themes have calmer colors and text that is easier to read.
+- **Save as PDF** gives you one page that fits the report.
+- The report is easier to read on a phone.
+- Opening the report loads nothing from the internet. It used to load a font.
+
+### Terminal
+- The highlight color is now the same blue as the report.
+
+Your numbers and your config files are not affected.
+
 ## 3.5.0 — 2026-12-25
 
 ### Your year in one picture

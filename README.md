@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/stackpulse"><img src="https://img.shields.io/npm/v/stackpulse?color=0891a2&label=npm" alt="npm version" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/KrishnaSathvik/stackpulse?color=20b486" alt="MIT license" /></a>
+  <a href="https://www.npmjs.com/package/stackpulse"><img src="https://img.shields.io/npm/v/stackpulse?color=2563eb&label=npm" alt="npm version" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/KrishnaSathvik/stackpulse?color=333333" alt="MIT license" /></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A5%2020.12-333333" alt="Node.js 20.12 or newer" />
 </p>
 
@@ -67,7 +67,7 @@ It counts this year only and saves `stackpulse-2026.html`. Open it and press **S
 ## The report
 
 <p align="center">
-  <img src="assets/card-dark.png" alt="A StackPulse report: totals, a sessions chart, a row per tool and per model with tokens and estimated cost, token composition, and a year of activity." width="840" />
+  <img src="assets/card-dark.png" alt="A StackPulse report: total tokens, sessions and cost, sessions by tool, top models, a row per tool and model, token composition, and a year of activity." width="840" />
 </p>
 
 One standalone HTML file with totals, each tool's share, a row per tool and model, and a year of daily activity. Seven themes.
@@ -79,11 +79,11 @@ One standalone HTML file with totals, each tool's share, a row per tool and mode
 ## Features
 
 - Finds supported AI coding tools and reads the usage they already store locally.
-- Reports sessions and day-by-day activity.
+- Counts sessions and active days.
 - Breaks out tokens and models when a tool records them.
 - Splits tokens into cache reads, cache writes, output and uncached input.
 - Shows recorded cost, or an API list-price estimate, when a price is known. An unknown cost stays unavailable. It is not shown as $0.
-- Draws an activity heatmap for each tool.
+- Shows a year of daily activity for each tool.
 - Writes one HTML report you can keep or share.
 - Makes a yearly recap picture to share.
 - Includes seven report themes.

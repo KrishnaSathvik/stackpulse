@@ -63,6 +63,8 @@ const gap = () => console.log('');
 const promptTheme = {
   prefix: { idle: ui.accent('?'), done: ui.ok(sym.ok) },
   style: {
+    highlight: ui.accent,
+    answer: ui.accent,
     help: (t) => t,
     defaultAnswer: (t) => `(${t})`,
     description: (t) => t,

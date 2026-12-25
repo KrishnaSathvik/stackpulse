@@ -176,7 +176,7 @@ export default function DocsPage() {
             <DocSection id="results">
               <figure className="doc-shot">
                 <Shot name={`tokens-${theme}`} mobile={`tokens-m-${theme}`}
-                  alt="The report's token composition: 476.3M tokens, 90.1% cache reads, then cache writes, output, uncached input and other, with a row per tool." />
+                  alt="The report's token composition: 511.0M tokens, 90.1% cache reads, then cache writes, output, uncached input and other, with a row per tool." />
                 <figcaption>Token composition in the report (demo data).</figcaption>
               </figure>
               <div className="dtable dtable--results" tabIndex={0} role="region" aria-label="What the report shows">

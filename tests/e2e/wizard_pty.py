@@ -133,7 +133,7 @@ def run(a, scenario, cols):
             'handle': '@tester' in html,
             'claude tokens 14.7K': '14.7K' in html,
             'codex present': 'Codex' in html,
-            'estimated cost labelled': '(est.)' in html,
+            'estimated cost labelled': 'class="c-kind">est.<' in html,
             'partial cost footnote': 'Lower bound' in html and 'claude-zephyr-9-1' in html,
             'manual tool 7 sessions': '>7<' in html,
             'blank manual cost is unavailable': (

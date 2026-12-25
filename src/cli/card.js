@@ -36,13 +36,13 @@ export const METRICS = [
 ];
 
 export const THEMES = [
-  { value: 'dark',    label: 'Dark',    hint: 'terminal noir' },
-  { value: 'light',   label: 'Light',   hint: 'clean minimal' },
+  { value: 'dark',    label: 'Dark',    hint: 'black and blue' },
+  { value: 'light',   label: 'Light',   hint: 'clean white' },
   { value: 'cosmic',  label: 'Cosmic',  hint: 'deep space' },
-  { value: 'forge',   label: 'Forge',   hint: 'amber heat' },
+  { value: 'forge',   label: 'Forge',   hint: 'warm orange' },
   { value: 'arctic',  label: 'Arctic',  hint: 'ice blue' },
   { value: 'verdant', label: 'Verdant', hint: 'forest green' },
-  { value: 'neon',    label: 'Neon',    hint: 'pink synthwave' },
+  { value: 'neon',    label: 'Neon',    hint: 'night pink' },
 ];
 export const THEME_KEYS = THEMES.map(t => t.value);
 
