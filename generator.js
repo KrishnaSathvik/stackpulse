@@ -503,6 +503,7 @@ const SVG_FONT = FONT.replace(/'/g, '');   // inside a double-quoted attribute
 /** The report's look: the yearly recap's, with room for the details. */
 function reportCss(t, columns) {
   const gap = columns > 3 ? 14 : 24;   // between table columns
+  const phoneGap = columns > 3 ? 12 : 4;
   const paper = '{display:block;min-height:0;padding:0;background:' + t.surface + '}';
   const paperCard = '{width:' + CARD_W + 'px;border:0;border-radius:0}';
   return ''
@@ -615,7 +616,8 @@ function reportCss(t, columns) {
     + '.tiles{gap:10px;margin-top:22px}.tile{padding:14px 16px}.tile .s-val,.tile .s-num{font-size:24px}.pair{grid-template-columns:1fr}.panel{padding:18px}.tok-legend{grid-template-columns:1fr}.donut{gap:20px}.donut svg{width:124px;height:124px}'
     + '.tbl-panel{overflow-x:auto}.tbl-panel table{min-width:480px}.bar-track{width:48px}.hm-wrap{min-width:560px}.footer{padding-bottom:24px;font-size:15px}}\n'
     + '@container (max-width:480px){.card>*{margin-left:12px;margin-right:12px}.panel{padding:18px 14px}.tiles{grid-template-columns:1fr 1fr}.tile:last-child:nth-child(odd){grid-column:1/-1}.s-cov{display:block}.s-cov::before{content:none}.donut{gap:16px}.donut svg{width:108px;height:108px}.leg-item,.m-line{font-size:15px}'
-    + '.tbl-panel table{min-width:0}.tbl-panel{font-size:13px}.tbl-panel th{padding-left:4px;font-size:12px;white-space:normal;vertical-align:bottom}.tbl-panel td{padding-left:4px}.tool-row td{font-size:14px}.model-row .bar-track,.model-id,.c-kind{display:none}.bar-track{width:28px}.model-label{padding-left:0}.tbl-panel .bar-val{min-width:0;margin-left:0}.bar-wrap{gap:4px}.c-side{width:9px;margin:0}.tbl-panel .cost-h{padding-right:13px}.t-cell{gap:7px;white-space:normal}}\n'
+    // Three columns fit a phone. More than that scroll sideways, with room between them.
+    + '.tbl-panel table{min-width:' + (columns > 3 ? '460px' : 0) + '}.tbl-panel{font-size:13px}.tbl-panel th{padding-left:' + phoneGap + 'px;font-size:12px;white-space:normal;vertical-align:bottom}.tbl-panel td{padding-left:' + phoneGap + 'px}.tool-row td{font-size:14px}.model-row .bar-track,.model-id,.c-kind{display:none}.bar-track{width:28px}.model-label{padding-left:0}.tbl-panel .bar-val{min-width:0;margin-left:0}.bar-wrap{gap:4px}.c-side{width:9px;margin:0}.tbl-panel .cost-h{padding-right:13px}.t-cell{gap:7px;white-space:normal}}\n'
     + 'html.pdf body' + paper + 'html.pdf .card' + paperCard + 'html.pdf .ft-actions{display:none}\n'
     + '@media print{html{background:' + t.surface + '}body' + paper + '.card' + paperCard + '.ft-actions{display:none}.pair,.tiles,.tok-section,.hm-tool,.notes,tr{break-inside:avoid}.panel-head{break-after:avoid}}\n';
 }
