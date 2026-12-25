@@ -7,10 +7,10 @@
  *   recapSvg()        the picture, as SVG with system fonts only
  *   generateRecapHTML() a standalone page around it: save as image, share, hide the cost
  */
-import { escapeHtml, safeColor } from '../utils/html.js';
+import { escapeHtml } from '../utils/html.js';
 import { LOGO_DATA_URI } from '../utils/brand.js';
 import { AI_TOOLS } from '../cli/card.js';
-import { themeStyle } from './themes.js';
+import { recapStyle } from './themes.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -141,7 +141,7 @@ const FONT = "Inter, 'SF Pro Display', 'Segoe UI', system-ui, -apple-system, Rob
 
 /** The picture. Everything from the user's machine is escaped. */
 export function recapSvg(r) {
-  const c = themeStyle(r.theme);
+  const c = recapStyle(r.theme);
   const e = escapeHtml;
   const text = (x, y, size, fill, body, { weight = 400, anchor = 'start', extra = '' } = {}) =>
     `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}"${anchor === 'start' ? '' : ` text-anchor="${anchor}"`}${extra}>${body}</text>`;
@@ -158,7 +158,7 @@ export function recapSvg(r) {
 
   // The big number
   const heroIsTokens = r.tokens > 0;
-  out.push(text(M - 6, heroIsTokens ? 420 : 402, heroIsTokens ? 164 : 140, c.accent, heroIsTokens ? fmtTokens(r.tokens) : r.sessions.toLocaleString('en-US'), { weight: 800, extra: ' letter-spacing="-6"' }));
+  out.push(text(M - 6, heroIsTokens ? 420 : 402, heroIsTokens ? 164 : 140, c.headline, heroIsTokens ? fmtTokens(r.tokens) : r.sessions.toLocaleString('en-US'), { weight: 800, extra: ' letter-spacing="-6"' }));
   out.push(text(M, 466, 30, c.text, heroIsTokens ? 'tokens used with AI coding tools' : 'sessions with AI coding tools', { weight: 500 }));
 
   // Four figures. The last one swaps to "tools used" when the cost is hidden or unknown.
@@ -179,7 +179,7 @@ export function recapSvg(r) {
   // Top tools and models
   const list = (x, w, heading, rows) => {
     out.push(panel(x, 654, w, 276));
-    out.push(text(x + 28, 700, 22, c.accent, heading, { weight: 700 }));
+    out.push(text(x + 28, 700, 22, c.label, heading, { weight: 700 }));
     const max = Math.max(...rows.map(q => q.value), 1);
     rows.forEach((q, i) => {
       const y = 752 + i * 62;
@@ -189,7 +189,7 @@ export function recapSvg(r) {
       if (q.value > 0) out.push(`<rect x="${x + 28}" y="${y + 13}" width="${Math.max(8, Math.round((w - 56) * q.value / max))}" height="8" rx="4" fill="${q.color}"/>`);
     });
   };
-  const toolRows = r.tools.slice(0, 3).map(t => ({ name: t.name, color: safeColor(t.color, c.accent),
+  const toolRows = r.tools.slice(0, 3).map(t => ({ name: t.name, color: c.accent,
     value: heroIsTokens ? t.tokens : t.sessions, label: t.tokens > 0 ? fmtTokens(t.tokens) : plural(t.sessions, 'session') }));
   const modelRows = r.models.slice(0, 3).map(m => ({ name: m.name, color: c.accent, value: m.tokens, label: fmtTokens(m.tokens) }));
   if (modelRows.length) {
@@ -203,8 +203,7 @@ export function recapSvg(r) {
   const sorted = [...r.days.values()].map(metric).filter(v => v > 0).sort((a, b) => a - b);
   const shade = (d) => {
     const v = metric(d);
-    if (!(v > 0)) return 0.3;
-    return [0.35, 0.55, 0.78, 1][Math.min(3, Math.floor((sorted.indexOf(v) / sorted.length) * 4))];
+    return c.days[v > 0 ? Math.min(3, Math.floor((sorted.indexOf(v) / sorted.length) * 4)) : 0];
   };
   const first = new Date(Date.UTC(r.year, 0, 1)).getUTCDay();
   const dates = datesOf(r.year);
@@ -216,7 +215,7 @@ export function recapSvg(r) {
     if (date.endsWith('-01')) out.push(text(x, 1006, 18, c.textMuted, MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3)));
     const d = r.days.get(date);
     const future = r.inProgress && date > r.today;
-    out.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3.5" fill="${d ? c.accent : c.border}"${d && shade(d) < 1 ? ` opacity="${shade(d)}"` : future ? ' opacity="0.45"' : ''}/>`);
+    out.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3.5" fill="${d ? shade(d) : c.border}"${future && !d ? ' opacity="0.45"' : ''}/>`);
   });
   const facts = [r.busiestDay ? `Busiest day: <tspan fill="${c.text}" font-weight="600">${dayName(r.busiestDay)}</tspan>` : null,
     r.busiestMonth ? `Busiest month: <tspan fill="${c.text}" font-weight="600">${MONTHS[Number(r.busiestMonth) - 1]}</tspan>` : null].filter(Boolean);
@@ -229,14 +228,14 @@ export function recapSvg(r) {
 
   const label = `${r.title}: ${heroIsTokens ? fmtTokens(r.tokens) + ' tokens, ' : ''}${plural(r.sessions, 'session')}, ${plural(r.activeDays, 'active day')}, longest streak ${plural(r.streak, 'day')}.`;
   return `<svg xmlns="http://www.w3.org/2000/svg" id="recap" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${e(FONT)}" role="img" aria-label="${e(label)}">`
-    + `<defs><radialGradient id="glow" cx="82%" cy="4%" r="75%"><stop offset="0" stop-color="${c.accent}" stop-opacity="0.16"/><stop offset="1" stop-color="${c.accent}" stop-opacity="0"/></radialGradient></defs>`
+    + `<defs><radialGradient id="glow" cx="82%" cy="4%" r="75%"><stop offset="0" stop-color="${c.accent}" stop-opacity="0.14"/><stop offset="1" stop-color="${c.accent}" stop-opacity="0"/></radialGradient></defs>`
     + `<rect width="${W}" height="${H}" fill="${c.surface}"/><rect width="${W}" height="${H}" fill="url(#glow)"/>`
     + out.join('') + '</svg>';
 }
 
 /** The page around the picture. Works offline; nothing is loaded or sent. */
 export function generateRecapHTML(r) {
-  const c = themeStyle(r.theme);
+  const c = recapStyle(r.theme);
   const notes = [];
   if (r.cost != null && r.costEstimated) notes.push('The cost is an estimate at public API prices, not a bill.');
   if (r.costPartial) notes.push('Some usage has no known price, so the real figure is higher.');
@@ -255,7 +254,7 @@ body{background:${c.bg};color:${c.text};font-family:${FONT};min-height:100vh;dis
 #recap{display:block;height:auto;width:min(100%,calc((100vh - 150px)*.8),1080px);min-width:min(100%,340px);border-radius:18px;border:1px solid ${c.border}}
 .bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .bar a,.bar button{font:600 15px/1 ${FONT};padding:13px 20px;border-radius:10px;border:1px solid ${c.borderAccent};background:${c.surfaceAlt};color:${c.text};cursor:pointer;text-decoration:none}
-.bar .main{background:${c.accent};border-color:${c.accent};color:${c.onAccent}}
+.bar .main{background:${c.button};border-color:${c.button};color:${c.onAccent}}
 .bar a:focus-visible,.bar button:focus-visible{outline:3px solid ${c.accent};outline-offset:3px}
 p{font-size:14px;line-height:1.5;color:${c.textMuted};text-align:center;max-width:560px}
 @media print{.bar,p{display:none}#recap{width:100%;border:0}}

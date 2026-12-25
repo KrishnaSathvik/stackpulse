@@ -86,6 +86,20 @@ test('names from the machine are escaped, and the page loads nothing from the ne
   assert.doesNotMatch(html, /<(script|link|img)[^>]+(src|href)="https?:/);
 });
 
+test('the default look is black, white and blue, with green days and no brand colours', () => {
+  const r = buildRecap({ claude_code: claude(), cursor: { sessions: 3, daily: [day('2026-03-04', undefined, 3)] } }, { year: 2026, now: NOW });
+  const svg = recapSvg(r);
+  const hue = (hex) => {
+    const [R, G, B] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const max = Math.max(R, G, B);
+    return max - Math.min(R, G, B) < 24 ? 'grey' : max === B ? 'blue' : max === G ? 'green' : 'warm';
+  };
+  const fills = [...svg.matchAll(/(?:fill|stroke|stop-color)="(#[0-9A-Fa-f]{6})"/g)].map(m => hue(m[1]));
+  assert.deepEqual([...new Set(fills)].sort(), ['blue', 'green', 'grey']);
+  const days = [...svg.matchAll(/rx="3\.5" fill="(#[0-9A-Fa-f]{6})"/g)].map(m => hue(m[1]));
+  assert.equal(days.filter(h => h === 'green').length, 5, 'one green cell per active day');
+});
+
 test('share text has the figures but never the cost', () => {
   const t = shareText(buildRecap({ claude_code: claude() }, { year: 2026, now: NOW }));
   assert.match(t, /My 2026 in AI coding: 1\.0M tokens, 5 sessions, 4 active days, a 3-day streak\./);

@@ -10,3 +10,23 @@ const themes = {
 };
 
 export const themeStyle = (name) => themes[name] || themes.dark;
+
+// The recap is made to be shared, so its default look is quieter than the report's: black,
+// white and blue, with a green cell for each active day. `days`: four shades, least to most.
+const GREEN_ON_DARK = ['#14532D', '#15803D', '#22C55E', '#4ADE80'];
+const GREEN_ON_LIGHT = ['#BBF7D0', '#4ADE80', '#16A34A', '#166534'];
+const recapLooks = {
+  dark:    { bg:'#000000', surface:'#0A0A0A', surfaceAlt:'#141414', border:'#262626', borderAccent:'#3A3A3A', text:'#FFFFFF', textMuted:'#A3A3A3',
+    accent:'#3B82F6', button:'#2563EB', onAccent:'#FFFFFF', headline:'#FFFFFF', label:'#60A5FA', days:GREEN_ON_DARK },
+  light:   { bg:'#F5F5F5', surface:'#FFFFFF', surfaceAlt:'#FAFAFA', border:'#E5E5E5', borderAccent:'#D4D4D4', text:'#0A0A0A', textMuted:'#636363',
+    headline:'#0A0A0A', days:GREEN_ON_LIGHT },
+  cosmic:  { days:GREEN_ON_DARK },
+  arctic:  { days:GREEN_ON_LIGHT },
+  verdant: { days:GREEN_ON_DARK },
+  forge:   { days:['#5C2D0C', '#9A4510', '#D9620F', '#FB923C'] },
+  neon:    { days:['#5B1A6E', '#8E2FA8', '#C74FE0', '#F0ABFC'] },
+};
+export function recapStyle(name) {
+  const c = { ...themeStyle(name), ...(recapLooks[name] || recapLooks.dark) };
+  return { headline: c.accent, label: c.accent, button: c.accent, ...c };
+}
