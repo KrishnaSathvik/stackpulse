@@ -225,7 +225,7 @@ test('Cursor: composer/bubble keys are matched as an exact prefix (index range, 
 });
 
 test('sqlite3 CLI: a slow database times out with a typed error and marks Cursor incomplete',
-  { skip: skip || (process.platform === 'win32' && 'needs a POSIX shell for the slow sqlite3 stub') }, async (t) => {
+  { skip: skip || (process.platform === 'win32' && 'needs a POSIX shell for the slow stub') }, async (t) => {
   const { execFileSync } = await import('node:child_process');
   const { writeFileSync, chmodSync } = await import('node:fs');
   let real = '';
