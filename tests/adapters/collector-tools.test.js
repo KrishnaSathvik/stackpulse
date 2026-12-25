@@ -101,7 +101,7 @@ test('fallbacks: IDE-only Antigravity and extension-only Kilo still report', { s
 });
 
 test('captured collector output maps all ten owned agents (offline)', () => {
-  const raw = JSON.parse(readFileSync(new URL('../fixtures/ccusage-20.0.46/home-m2.by-agent.json', import.meta.url)));
+  const raw = JSON.parse(readFileSync(new URL('../fixtures/ccusage-20.1.4/home-m2.by-agent.json', import.meta.url)));
   const { tools, otherAgents } = normalizeCcusageReport(raw);
   assert.deepEqual(otherAgents, []);
   for (const [agent, tool] of Object.entries({ gemini: 'gemini', qwen: 'qwen', kimi: 'kimi', antigravity: 'antigravity', kilo: 'kilocode' })) {
@@ -124,7 +124,7 @@ test('antigravity: all conversation DBs unreadable → IDE fallback is marked in
   const r = await (await adapter('antigravity')).parse();
   assert.equal(r.sessions, 2, 'fallback data still shown');
   assert.equal(r.coverage.status, 'partial');
-  assert.match(r.coverage.reasons[0], /unreadable Antigravity database/i);
+  assert.match(r.coverage.reasons[0], /2 usage files could not be read/);
   assert.ok(r.diagnostics.some(d => d.code === 'fallback-after-failure'));
 });
 
@@ -159,7 +159,7 @@ test('kilo: corrupt kilo.db with extension data → fallback marked incomplete',
   const r = await (await adapter('kilocode')).parse();
   assert.equal(r.provenance.adapter, 'vscode-task-history');
   assert.equal(r.coverage.status, 'partial');
-  assert.match(r.coverage.reasons[0], /kilo\.db exists but could not be read/);
+  assert.match(r.coverage.reasons[0], /1 usage file could not be read/);
 });
 
 test('kilo: corrupt kilo.db and no fallback → error', { skip: live }, async (t) => {

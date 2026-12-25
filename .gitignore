@@ -32,3 +32,4 @@ __pycache__/
 
 # Local agent settings
 .claude/
+!tests/fixtures/**/.claude/

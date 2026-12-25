@@ -23,8 +23,8 @@ export function buildReleaseHome(home) {
   const line = (o) => JSON.stringify(o);
 
   w('.claude/projects/p/resp-session.jsonl', [
-    line({ timestamp: '2026-05-22T02:34:40.000Z', sessionId: 'resp-session', message: { id: 'resp_0123456789abcdef', model: 'gpt-5.5', usage: { input_tokens: 100, output_tokens: 25 } } }),
-    line({ timestamp: '2026-05-22T02:34:40.500Z', sessionId: 'resp-session', message: { id: 'resp_0123456789abcdef', model: 'gpt-5.5', usage: { input_tokens: 100, output_tokens: 25 } } }),
+    line({ type: 'assistant', uuid: 'u-1', parentUuid: null, timestamp: '2026-05-22T02:34:40.000Z', sessionId: 'resp-session', message: { id: 'resp_0123456789abcdef', model: 'gpt-5.5', usage: { input_tokens: 100, output_tokens: 25 } } }),
+    line({ type: 'assistant', uuid: 'u-2', parentUuid: 'u-1', timestamp: '2026-05-22T02:34:40.500Z', sessionId: 'resp-session', message: { id: 'resp_0123456789abcdef', model: 'gpt-5.5', usage: { input_tokens: 100, output_tokens: 25 } } }),
   ].join('\n') + '\n');
 
   w('.codex/sessions/2026/01/05/child.jsonl', readFileSync(new URL('../fixtures/upstream-ccusage-issue-1970.jsonl', import.meta.url), 'utf-8'));

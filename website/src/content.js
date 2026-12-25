@@ -87,7 +87,7 @@ export const LOCAL_FILES = [
 
 // Output of `npx stackpulse --init stackpulse.yaml` (placeholder values).
 export const CONFIG_YAML = `title: My AI Coding Stack
-timeframe: 2026 — All Time
+timeframe: All time
 username: yourhandle
 theme: dark
 metrics:

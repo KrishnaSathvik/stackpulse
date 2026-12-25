@@ -34,6 +34,5 @@ test('pinned collector passes every post-20.0.35 accuracy fix', { skip }, async 
   assert.deepEqual(tools.antigravity.modelBreakdown.map(m => m.model), [C.antigravityModelId.model], 'Antigravity numeric model ID resolved');
   assert.equal(tools.antigravity.tokens.total, C.antigravityUnreadable.tokens, 'readable Antigravity DB still counted beside a corrupt one');
 
-  const warn = diagnostics.find(d => d.code === 'collector-warning');
-  assert.ok(warn && /unreadable Antigravity database/i.test(warn.message), 'skipped database is reported, not silent');
+  assert.ok(diagnostics.some(d => d.code === 'collector-warning' && /could not be read and was skipped/.test(d.message)), 'skipped database is reported, not silent');
 });

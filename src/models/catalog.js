@@ -4,7 +4,7 @@
  *
  * Discovery is data-driven: whatever ID a tool recorded is kept verbatim as
  * `model`. This module only derives a friendlier label when the ID matches a
- * recognised family pattern (Claude Opus/Sonnet/Haiku, GPT-n, o-series), so
+ * recognised family pattern (Claude, GPT-n, o-series, Gemini, Kimi K), so
  * new versions of known families render without code changes. Anything else
  * is shown exactly as recorded — an unrecognised ID is never relabelled as if
  * we knew what it was.
@@ -15,7 +15,10 @@ const DATE_SUFFIX = /-(\d{8}|\d{4}-\d{2}-\d{2})$/;
 // Suffix words we can name confidently within a recognised family.
 const SUFFIX_WORDS = {
   codex: 'Codex', mini: 'Mini', nano: 'Nano', pro: 'Pro', max: 'Max', turbo: 'Turbo', high: 'High', low: 'Low',
+  fast: 'Fast', astra: 'Astra', sol: 'Sol', terra: 'Terra', luna: 'Luna', cyber: 'Cyber',
+  argon: 'Argon', carbon: 'Carbon', neon: 'Neon', hydrogen: 'Hydrogen', flash: 'Flash', lite: 'Lite', preview: 'Preview',
 };
+const CLAUDE = 'fable|mythos|opus|sonnet|haiku';
 
 const suffixLabel = (parts) => {
   const words = parts.split('-').filter(Boolean);
@@ -25,12 +28,18 @@ const suffixLabel = (parts) => {
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 
 const RULES = [
-  // claude-opus-4-6, claude-sonnet-4-5-20250929, claude-haiku-4-5, claude-opus-4
-  [/^claude-(opus|sonnet|haiku)-(\d+)(?:-(\d{1,2}))?$/,
-    (m) => `${cap(m[1])} ${m[2]}${m[3] ? '.' + m[3] : ''}`],
+  // claude-opus-4-6, claude-sonnet-4-5-20250929, claude-opus-4, claude-opus-5-6-fast
+  [new RegExp(`^claude-(${CLAUDE})-(\\d+)(?:-(\\d{1,2}))?(-fast)?$`),
+    (m) => `${cap(m[1])} ${m[2]}${m[3] ? '.' + m[3] : ''}${m[4] ? ' Fast' : ''}`],
   // claude-3-5-sonnet, claude-3-opus
-  [/^claude-(\d+)(?:-(\d{1,2}))?-(opus|sonnet|haiku)$/,
+  [new RegExp(`^claude-(\\d+)(?:-(\\d{1,2}))?-(${CLAUDE})$`),
     (m) => `${cap(m[3])} ${m[1]}${m[2] ? '.' + m[2] : ''}`],
+  // gemini-2.5-pro, gemini-4-argon, gemini-3.1-flash-lite
+  [/^gemini-(\d+(?:\.\d+)?)((?:-[a-z]+)+)$/,
+    (m) => { const s = suffixLabel(m[2]); return s ? ['Gemini', m[1], ...s].join(' ').replace('Flash Lite', 'Flash-Lite') : null; }],
+  // kimi-k3, kimi-k3.1-pro
+  [/^kimi-k(\d+(?:\.\d+)?)((?:-[a-z]+)*)$/,
+    (m) => { const s = suffixLabel(m[2]); return s ? ['Kimi K' + m[1], ...s].join(' ') : null; }],
   // gpt-5, gpt-5.5-codex-max, gpt-4o-mini, gpt-4.1
   [/^gpt-(\d+(?:\.\d+)?o?)((?:-[a-z]+)*)$/,
     (m) => { const s = suffixLabel(m[2]); return s ? ['GPT-' + m[1], ...s].join(' ') : null; }],

@@ -49,7 +49,8 @@ export const THEME_KEYS = THEMES.map(t => t.value);
 export const toolMeta = (key) => AI_TOOLS.find(t => t.key === key) || { name: key, key, color: '#64748B', icon: '◆' };
 
 export const defaultTitle = () => 'My AI Coding Stack';
-export const defaultTimeframe = (year = new Date().getFullYear()) => `${year} — All Time`;
+// The report counts everything found on the machine, whatever year it is from.
+export const defaultTimeframe = () => 'All time';
 
 /** Metrics pre-selected for the card: sessions plus whatever any tool actually has. */
 export function smartDefaultMetrics(scanned, manualData = {}) {

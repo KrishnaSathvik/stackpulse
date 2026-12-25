@@ -56,7 +56,7 @@ test('roll-up: recorded, estimated and mixed sources', () => {
 // Real collector output: claude-zephyr-9-1 has one event with a recorded costUSD (0.5)
 // and one with no known price, so ccusage reports missingPricing AND cost 0.5.
 test('collector: unpriced model with recorded cost keeps its cost and is marked partial', () => {
-  const raw = JSON.parse(readFileSync(new URL('../fixtures/ccusage-20.0.46/home-mixed-cost.by-agent.json', import.meta.url)));
+  const raw = JSON.parse(readFileSync(new URL('../fixtures/ccusage-20.1.4/home-mixed-cost.by-agent.json', import.meta.url)));
   const { tools, diagnostics } = normalizeCcusageReport(raw);
   const c = tools.claude_code;
   const z = c.modelBreakdown.find(m => m.model === 'claude-zephyr-9-1');

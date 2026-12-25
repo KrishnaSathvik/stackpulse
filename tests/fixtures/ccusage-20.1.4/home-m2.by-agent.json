@@ -7,13 +7,13 @@
           "agent": "qwen",
           "cacheCreationTokens": 0,
           "cacheReadTokens": 200,
-          "inputTokens": 1200,
+          "inputTokens": 1000,
           "modelBreakdowns": [
             {
               "cacheCreationTokens": 0,
               "cacheReadTokens": 200,
-              "cost": 0.00297,
-              "inputTokens": 1200,
+              "cost": 0.00279,
+              "inputTokens": 1000,
               "modelName": "qwen3-coder-plus",
               "outputTokens": 300
             }
@@ -22,13 +22,13 @@
             "qwen3-coder-plus"
           ],
           "outputTokens": 300,
-          "totalCost": 0.00297,
-          "totalTokens": 1750
+          "totalCost": 0.00279,
+          "totalTokens": 1550
         }
       ],
       "cacheCreationTokens": 0,
       "cacheReadTokens": 200,
-      "inputTokens": 1200,
+      "inputTokens": 1000,
       "metadata": {
         "agents": [
           "qwen"
@@ -38,8 +38,8 @@
         {
           "cacheCreationTokens": 0,
           "cacheReadTokens": 200,
-          "cost": 0.00297,
-          "inputTokens": 1200,
+          "cost": 0.00279,
+          "inputTokens": 1000,
           "modelName": "qwen3-coder-plus",
           "outputTokens": 300
         }
@@ -49,8 +49,8 @@
       ],
       "outputTokens": 300,
       "period": "2026-10-22",
-      "totalCost": 0.00297,
-      "totalTokens": 1750
+      "totalCost": 0.00279,
+      "totalTokens": 1550
     },
     {
       "agent": "all",
@@ -546,7 +546,7 @@
       "agent": "qwen",
       "cacheCreationTokens": 0,
       "cacheReadTokens": 200,
-      "inputTokens": 1200,
+      "inputTokens": 1000,
       "metadata": {
         "lastActivity": "2026-10-22T09:00:05.000Z"
       },
@@ -554,8 +554,8 @@
         {
           "cacheCreationTokens": 0,
           "cacheReadTokens": 200,
-          "cost": 0.00297,
-          "inputTokens": 1200,
+          "cost": 0.00279,
+          "inputTokens": 1000,
           "modelName": "qwen3-coder-plus",
           "outputTokens": 300
         }
@@ -565,8 +565,8 @@
       ],
       "outputTokens": 300,
       "period": "sess-1",
-      "totalCost": 0.00297,
-      "totalTokens": 1750
+      "totalCost": 0.00279,
+      "totalTokens": 1550
     },
     {
       "agent": "gemini",
@@ -618,9 +618,9 @@
   "totals": {
     "cacheCreationTokens": 20,
     "cacheReadTokens": 16058,
-    "inputTokens": 9364,
+    "inputTokens": 9164,
     "outputTokens": 1606,
-    "totalCost": 0.09492798,
-    "totalTokens": 27303
+    "totalCost": 0.09474798000000001,
+    "totalTokens": 27103
   }
 }

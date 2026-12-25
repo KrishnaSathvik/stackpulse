@@ -1,6 +1,6 @@
 // Builds a HOME containing current-format data for the tools migrated to the
 // collector in M2. Formats follow the tools' own writers and the collector's
-// upstream test fixtures (ccusage v20.0.46, commit 5aa9d3fd):
+// upstream test fixtures (ccusage v20.0.46, commit 5aa9d3fd; re-checked on 20.1.4):
 //   Gemini CLI   ~/.gemini/tmp/<hash>/chats/session-*.json|.jsonl   per-message `tokens`
 //   Qwen Code    ~/.qwen/projects/<id>/chats/<session>.jsonl        per-line `usageMetadata`
 //   Kimi CLI     ~/.kimi/sessions/<group>/<session>/wire.jsonl      StatusUpdate.token_usage
@@ -64,7 +64,7 @@ export const sec = (iso) => Math.floor(Date.parse(iso) / 1000);
  */
 export const M2_TRUTH = {
   gemini:      { sessions: 2, total: 2500 + 1600 },
-  qwen:        { sessions: 1, total: 1750 },
+  qwen:        { sessions: 1, total: 1550 },   // cached tokens are part of the prompt, not extra
   kimi:        { sessions: 2, total: (1000 + 100 + 200 + 0) + (3064 + 76 + 14848 + 0) },
   antigravity: { sessions: 1, total: (900 + 300 + 0 + 100) + (400 + 50) },
   // Kilo records reasoning separately from output, so it adds to the total

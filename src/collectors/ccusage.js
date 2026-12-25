@@ -7,7 +7,7 @@
  * that single result, so a scan spawns one collector process instead of ten,
  * and no agent's events can be counted twice.
  *
- * Token semantics of ccusage's normalized output (verified against 20.0.46):
+ * Token semantics of ccusage's normalized output (verified against 20.1.4):
  *   inputTokens         excludes cache reads (Codex cached input is moved out)
  *   outputTokens        includes reasoning tokens (reasoningOutputTokens is a subset)
  *   cacheReadTokens / cacheCreationTokens are separate, additive categories
@@ -25,10 +25,10 @@ import { readOomKillCount } from '../utils/oom.js';
 import { displayModelName } from '../models/catalog.js';
 import { localDate } from '../utils/dates.js';
 import { recordCost, roundUsd, summarizeCost } from '../core/cost.js';
-import { codexHome, codexOnlyEnv, codexViewWithoutConfig, configuredServiceTier, droppedForks, sweepStaleTempDirs, tempDir,
-  tierChangesCost, writeRecoveredHome } from './codex.js';
+import { codexHome, codexOnlyEnv, codexViewWithoutConfig, configuredServiceTier, sweepStaleTempDirs, tempDir,
+  tierChangesCost } from './codex.js';
 
-export const CCUSAGE_VERSION = '20.0.46';
+export const CCUSAGE_VERSION = '20.1.4';
 export const CODEX_AUTO_REVIEW_NOTE = 'Auto-review usage has no published price; it is counted and priced as gpt-5.6-luna.';
 
 /** ccusage agent name → StackPulse tool key. Only these are counted from ccusage. */
@@ -70,8 +70,11 @@ export function resolveCcusage() {
 
 // ccusage auto-merges .ccusage/ccusage.json (current directory) and ~/.claude/ccusage.json.
 // A user's `since`, project filter or pricing override there would silently change
-// StackPulse's numbers, so always pass an explicit empty config. Data-location
-// environment variables (CLAUDE_CONFIG_DIR, CODEX_HOME, …) still apply.
+// StackPulse's numbers, so always pass our own config. Data-location environment
+// variables (CLAUDE_CONFIG_DIR, CODEX_HOME, …) still apply.
+// The file also holds list prices (USD per token) for models the pinned collector does
+// not price yet, copied from the maker's pricing page. Drop an entry once a collector
+// upgrade prices that model; tests/models/pricing.test.js says when.
 const ISOLATED_CONFIG = fileURLToPath(new URL('./ccusage-isolated.json', import.meta.url));
 
 function buildArgs(opts) {
@@ -108,7 +111,8 @@ export function runCcusage(opts = {}) {
 
   const oomBefore = readOomKillCount();
   // opts.env overrides process.env without touching it; an `undefined` value removes a variable
-  const env = { ...process.env, ...(opts.env || {}), NO_COLOR: '1', FORCE_COLOR: '0' };
+  // The collector's own usage ping is off under --offline; this keeps it off regardless.
+  const env = { ...process.env, ...(opts.env || {}), NO_COLOR: '1', FORCE_COLOR: '0', CCUSAGE_TELEMETRY_DISABLED: '1' };
   for (const k of Object.keys(env)) if (env[k] === undefined) delete env[k];
   return new Promise((resolve, reject) => {
     execFile(process.execPath, [found.cli, ...args], {
@@ -180,68 +184,33 @@ export function getCcusageReport(opts = {}) {
 }
 
 /**
- * One collector run with the Codex corrections from ./codex.js applied:
- * Codex is read without today's config.toml (recorded tiers kept, unrecorded
- * usage at the standard rate), forked sessions the collector dropped are
- * recovered, and when config.toml sets another tier its effect is measured.
- * Returns a raw collector report, extended with `codex` notes for normalization.
+ * One collector run with the Codex service-tier correction from ./codex.js applied:
+ * Codex is read without today's config.toml (recorded tiers kept, unrecorded usage
+ * at the standard rate), and when config.toml sets another tier its effect is measured.
+ * Returns a raw collector report, extended with a `codex` note for normalization.
  */
 export async function collectReport(opts = {}) {
   const home = opts.codexHome === undefined ? codexHome() : opts.codexHome;
   if (!home) return runCcusage(opts);
   sweepStaleTempDirs();   // folders a crashed scan may have left
   const temps = [];
-  const temp = (prefix) => { const t = tempDir(prefix); temps.push(t); return t.dir; };
   try {
     const view = codexViewWithoutConfig(home);
     temps.push(view);
     const report = await runCcusage({ ...opts, env: { ...(opts.env || {}), CODEX_HOME: view.dir } });
-    const codex = { recovered: [], unverified: [], tier: null };
-    report.codex = codex;
-
-    // Codex-only passes read an empty HOME, so no other agent is counted twice.
-    const empty = temp('empty');
-    const codexPass = (dir) => runCcusage({ ...opts, env: { ...(opts.env || {}), ...codexOnlyEnv(dir, empty) } });
-    const codexRows = (r) => ({
-      daily: (r.daily || []).map(row => ({ ...row, agents: (row.agents || []).filter(a => a.agent === 'codex') })),
-      session: (r.session || []).filter(s => s.agent === 'codex'),
-    });
-
-    const counted = new Set((report.session || []).filter(s => s.agent === 'codex').map(s => s.period));
-    const forks = droppedForks(home, counted);
-    codex.unverified = forks.unverified;
-    let recoveredRows = null;
-    if (forks.recovered.length) {
-      recoveredRows = codexRows(await codexPass(writeRecoveredHome(forks.recovered, temp('forks'))));
-      // Accept a session only when the collector's count matches the independent one,
-      // so a replay the filter missed can never be counted twice.
-      const own = new Map(forks.recovered.map(f => [f.period, f.tokens]));
-      const ok = new Set(recoveredRows.session.filter(s => s.totalTokens === own.get(s.period)).map(s => s.period));
-      for (const f of forks.recovered) (ok.has(f.period) ? codex.recovered : codex.unverified).push(f.period);
-      if (ok.size === forks.recovered.length) {
-        report.daily = [...(report.daily || []), ...recoveredRows.daily];
-        report.session = [...(report.session || []), ...recoveredRows.session.filter(s => ok.has(s.period))];
-        codex.recoveredTokens = recoveredRows.session.reduce((a, s) => a + num(s.totalTokens), 0);
-      } else {
-        // Daily rows can't be split per session, so a partial match recovers nothing.
-        codex.unverified = [...forks.unverified, ...forks.recovered.map(f => f.period)];
-        codex.recovered = [];
-      }
-    }
+    report.codex = { tier: null };
 
     const tier = configuredServiceTier(home);
     if (tierChangesCost(tier)) {
-      codex.tier = { configured: tier, configuredUsd: null };
+      report.codex.tier = { configured: tier, configuredUsd: null };
       try {
-        const alt = codexRows(await codexPass(home));
-        if (codex.recovered.length) {
-          const altForks = codexRows(await codexPass(writeRecoveredHome(forks.recovered, temp('forks-cfg'), home)));
-          alt.daily.push(...altForks.daily);
-          alt.session.push(...altForks.session);
-        }
-        codex.tier.configuredUsd = normalizeCcusageReport(alt).tools.codex?.cost.usd ?? null;
+        // A Codex-only pass: it reads an empty HOME, so no other agent is counted twice.
+        const empty = tempDir('empty');
+        temps.push(empty);
+        const alt = await runCcusage({ ...opts, env: { ...(opts.env || {}), ...codexOnlyEnv(home, empty.dir) } });
+        report.codex.tier.configuredUsd = normalizeCcusageReport(alt).tools.codex?.cost.usd ?? null;
       } catch (e) {
-        codex.tier.error = String(e.message || e).split('\n')[0];
+        report.codex.tier.error = String(e.message || e).split('\n')[0];
       }
     }
     return report;
@@ -266,6 +235,18 @@ function emptyAgent() {
     sessions: 0,
     sessionDays: new Map(),
   };
+}
+
+/**
+ * A collector warning in plain words. `incomplete`: some usage was left out, so the
+ * tool's totals are lower bounds. (Unmatched wording is passed through, as incomplete.)
+ */
+export function plainWarning(text) {
+  const skipped = text.match(/^\w+: skipped (\d+) inputs? \(/);
+  if (skipped) return { message: `${skipped[1]} usage ${skipped[1] === '1' ? 'file' : 'files'} could not be read and ${skipped[1] === '1' ? 'was' : 'were'} skipped`, incomplete: true };
+  const forks = text.match(/^codex: could not find the parent rollout for (\d+) forked sessions?/);
+  if (forks) return { message: `${forks[1]} forked ${forks[1] === '1' ? 'session is' : 'sessions are'} missing the session ${forks[1] === '1' ? 'it' : 'they'} started from, so some of ${forks[1] === '1' ? 'its' : 'their'} usage may be counted twice.`, incomplete: false };
+  return { message: text, incomplete: true };
 }
 
 /**
@@ -383,7 +364,8 @@ export function normalizeCcusageReport(report) {
   // Collector warnings name their source ("…Antigravity database…"); attach them to that tool.
   const warnedTools = new Map();   // toolKey → warnings
   for (const w of Array.isArray(report?.warnings) ? report.warnings : []) {
-    const d = { level: 'warn', code: 'collector-warning', message: w };
+    const { message, incomplete } = plainWarning(w);
+    const d = { level: 'warn', code: 'collector-warning', message };
     diagnostics.push(d);
     // Match the source named in the prose, not in quoted paths ("…Antigravity database
     // '/home/u/.gemini/antigravity/…'" must not be read as Gemini); longest name wins.
@@ -393,35 +375,21 @@ export function normalizeCcusageReport(report) {
       .sort((x, y) => y.length - x.length)[0];
     if (!agent) continue;
     const key = AGENT_TO_TOOL[agent];
-    warnedTools.set(key, [...(warnedTools.get(key) || []), d]);
+    if (incomplete) warnedTools.set(key, [...(warnedTools.get(key) || []), d]);
     if (tools[key]) tools[key].diagnostics.push(d);
   }
 
   // Pricing assumption made by the collector: Codex auto-review usage has no published
-  // price, so it is counted and priced as gpt-5.6-luna (measured on 20.0.46). Say so
+  // price, so it is counted and priced as gpt-5.6-luna (measured on 20.1.4). Say so
   // wherever a gpt-5.6-luna row appears, since the two cannot be told apart in its output.
   if (tools.codex?.modelBreakdown.some(m => m.model === 'gpt-5.6-luna')) {
     tools.codex.cost = { ...tools.codex.cost, assumptions: [...(tools.codex.cost.assumptions || []), CODEX_AUTO_REVIEW_NOTE] };
   }
 
-  // Codex corrections (collectReport): recovered forks, forks that could not be
-  // verified (a known undercount, so coverage is partial), and tier dependence.
+  // Codex service tier (collectReport): how much of the cost rests on an unrecorded tier.
   const cx = report?.codex;
   if (cx && tools.codex) {
     const t = tools.codex;
-    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-    if (cx.recovered?.length) {
-      t.diagnostics.push({ level: 'info', code: 'codex-forks-recovered',
-        message: `${plural(cx.recovered.length, 'forked subagent session')} (${(num(cx.recoveredTokens) / 1e6).toFixed(1)}M tokens) `
-          + 'that the collector skipped are included; history replayed from the parent session is not counted again.' });
-    }
-    if (cx.unverified?.length) {
-      const d = { level: 'warn', code: 'codex-forks-unverified',
-        message: `${plural(cx.unverified.length, 'forked subagent session')} could not be separated from history replayed `
-          + 'from the parent session and are not counted.' };
-      diagnostics.push(d); t.diagnostics.push(d);
-      warnedTools.set('codex', [...(warnedTools.get('codex') || []), d]);
-    }
     if (cx.tier?.configuredUsd != null && t.cost.usd != null && Math.abs(cx.tier.configuredUsd - t.cost.usd) >= 0.005) {
       t.cost = { ...t.cost, tier: {
         unrecorded: 'standard', configured: cx.tier.configured,
@@ -453,7 +421,7 @@ export async function parseFromCcusage(toolKey, opts = {}) {
 }
 
 // SQLite-backed sources the collector skips SILENTLY when unreadable (measured on
-// 20.0.46: a corrupt kilo.db or opencode.db exits 0 with no warning). For these,
+// 20.1.4: a corrupt kilo.db or opencode.db exits 0 with no warning). For these,
 // "absent" is double-checked against the database itself.
 const envList = (name) => (process.env[name] || '').split(',').map(x => x.trim()).filter(Boolean);
 const PROBED_DATABASES = {
@@ -479,7 +447,8 @@ function probeAbsentSource(toolKey) {
 export async function getCollectorSource(toolKey, opts = {}) {
   const { tools, sources } = await getCcusageReport(opts);
   const src = { record: tools[toolKey] ?? null, ...(sources[toolKey] ?? { status: 'absent', diagnostics: [] }) };
-  if (src.status === 'absent') {
+  // A date range can leave a readable source with nothing to report, so only check full scans.
+  if (src.status === 'absent' && opts.since == null && opts.until == null) {
     const problem = probeAbsentSource(toolKey);
     if (problem) return { ...src, status: 'failed', diagnostics: [...src.diagnostics, problem] };
   }

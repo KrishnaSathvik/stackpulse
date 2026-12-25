@@ -22,9 +22,14 @@ import { createHash, createHmac, randomBytes } from 'crypto';
 import { chmodSync, createReadStream, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync,
   renameSync, rmSync, statSync, unlinkSync, writeFileSync } from 'fs';
 import { createInterface } from 'readline';
+import { homedir } from 'os';
 import { basename, dirname, join, relative } from 'path';
 import { runCcusage, CollectorError, CCUSAGE_VERSION } from './ccusage.js';
-import { claudeProjectRoots } from '../diagnostics/claude-logs.js';
+
+export function claudeProjectRoots(home = homedir()) {
+  const fromEnv = (process.env.CLAUDE_CONFIG_DIR || '').split(',').map(s => s.trim()).filter(Boolean).map(d => join(d, 'projects'));
+  return [...fromEnv, join(home, '.claude', 'projects'), join(home, '.config', 'claude', 'projects')].filter(existsSync);
+}
 
 const MSG_ID = /"message":\{"id":"([^"]+)"/;   // compact form, as Claude Code writes it
 

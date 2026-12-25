@@ -6,8 +6,8 @@ import { normalizeCcusageReport, parseCollectorJson } from '../../src/collectors
 process.env.TZ = 'UTC';
 
 // Captured from the real pinned collector:
-//   HOME=tests/fixtures/home-basic ccusage@20.0.46 daily --json --by-agent --offline --sections daily,session
-const fixture = JSON.parse(readFileSync(new URL('../fixtures/ccusage-20.0.46/home-basic.by-agent.json', import.meta.url)));
+//   HOME=tests/fixtures/home-basic ccusage@20.1.4 daily --json --by-agent --offline --sections daily,session
+const fixture = JSON.parse(readFileSync(new URL('../fixtures/ccusage-20.1.4/home-basic.by-agent.json', import.meta.url)));
 
 // Ground truth for tests/fixtures/home-basic, computed by hand from the JSONL files:
 //   Claude: 3 sessions on 2 days; msg_1 is logged twice and must count once.

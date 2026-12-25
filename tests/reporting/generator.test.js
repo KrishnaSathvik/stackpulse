@@ -53,10 +53,10 @@ test('a sub-cent cost is shown as <$0.01, never as a free-looking $0.00', () => 
 test('a partial cost is marked as a lower bound on the total and on the tool row', () => {
   const html = generateHTML(card({ tools: [{ key: 'claude_code', name: 'Claude Code', color: '#D97706',
     metrics: { sessions: 3, tokens_used: 14.7, cost_usd: 0.5018 },
-    costInfo: { kind: 'mixed', status: 'partial', unpricedModels: ['claude-zephyr-9-1'], pricingSource: 'ccusage 20.0.46 bundled prices' } }] }));
+    costInfo: { kind: 'mixed', status: 'partial', unpricedModels: ['claude-zephyr-9-1'], pricingSource: 'ccusage 20.1.4 bundled prices' } }] }));
   assert.match(html, /Cost \(est\.\)/);
   assert.match(html, /not a subscription bill/);
-  assert.match(html, /ccusage 20\.0\.46 bundled prices/);
+  assert.match(html, /ccusage 20\.1\.4 bundled prices/);
   assert.match(html, /Lower bound: some usage has no known price \(claude-zephyr-9-1\)/);
   assert.equal((html.match(/class="s-flag">\*</g) || []).length, 2, 'stat total and tool cell both starred');
 });

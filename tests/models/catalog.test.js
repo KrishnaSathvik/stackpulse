@@ -15,6 +15,16 @@ test('recognised families render without a hardcoded per-model table', () => {
     'gpt-4o-mini': 'GPT-4o Mini',
     'anthropic/claude-sonnet-4-5': 'Sonnet 4.5',
     'o4-mini': 'o4 Mini',
+    'claude-opus-5-6': 'Opus 5.6',
+    'claude-opus-5-6-fast': 'Opus 5.6 Fast',
+    'claude-fable-5-2': 'Fable 5.2',
+    'gpt-6.3-astra': 'GPT-6.3 Astra',
+    'gpt-6-luna': 'GPT-6 Luna',
+    'gemini-2.5-pro': 'Gemini 2.5 Pro',
+    'gemini-4-argon': 'Gemini 4 Argon',
+    'gemini-3.1-flash-lite': 'Gemini 3.1 Flash-Lite',
+    'openrouter/google/gemini-2.5-pro': 'Gemini 2.5 Pro',
+    'kimi-k3': 'Kimi K3',
   };
   for (const [id, label] of Object.entries(cases)) {
     assert.equal(displayModelName(id), label, id);
@@ -28,8 +38,8 @@ test('unrecognised IDs are shown exactly as recorded, never relabelled', () => {
     'qwen3-coder-plus',
     'gpt-oss-120b',               // GPT prefix with an unknown suffix
     'gpt-5-codex-experimental',
-    'kimi-k2-turbo-preview',
-    'openrouter/google/gemini-2.5-pro',
+    'gemini-exp-1206',
+    'kimi-for-coding',
     'weird model (beta)',
     'モデル-1',
     'claude-opus-4-6-thinking-extended',

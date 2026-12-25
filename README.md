@@ -122,7 +122,7 @@ npx stackpulse --config stackpulse.yaml
 
 ```yaml
 title: My AI Coding Stack
-timeframe: 2026 — All Time
+timeframe: All time
 username: yourhandle
 theme: dark
 metrics:
@@ -147,7 +147,7 @@ tools:
 | `-o, --output <name>` | File name without an extension. Default: `stackpulse` |
 | `--theme <name>` | `dark`, `light`, `cosmic`, `forge`, `arctic`, `verdant`, or `neon` |
 | `--title <text>` | Report title |
-| `--timeframe <text>` | Label such as `2026 — All Time` |
+| `--timeframe <text>` | Label such as `All time` |
 | `--username <handle>` | Handle shown on the report |
 | `-y, --yes` | Write the default report without prompts |
 | `--open` | Open the report in your default browser when it is written |

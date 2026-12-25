@@ -28,7 +28,7 @@ test('live collector output matches the captured fixture', { skip: !found.ok && 
   delete process.env.CLAUDE_CONFIG_DIR; delete process.env.CODEX_HOME;
   try {
     const live = normalizeCcusageReport(await runCcusage());
-    const captured = normalizeCcusageReport(JSON.parse(readFileSync(new URL('../fixtures/ccusage-20.0.46/home-basic.by-agent.json', import.meta.url))));
+    const captured = normalizeCcusageReport(JSON.parse(readFileSync(new URL('../fixtures/ccusage-20.1.4/home-basic.by-agent.json', import.meta.url))));
     for (const k of ['claude_code', 'codex']) {
       assert.equal(live.tools[k].sessions, captured.tools[k].sessions, k + ' sessions');
       assert.deepEqual(live.tools[k].tokens, captured.tools[k].tokens, k + ' tokens');
@@ -55,7 +55,7 @@ async function fakeCli(t, body) {
 }
 
 test('missing native binary is a typed failure, never reported as "no usage"', async (t) => {
-  const cli = await fakeCli(t, `process.stderr.write('Missing optional native package "@ccusage/ccusage-linux-x64@20.0.46" for linux-x64.\\n'); process.exit(1);`);
+  const cli = await fakeCli(t, `process.stderr.write('Missing optional native package "@ccusage/ccusage-linux-x64@20.1.4" for linux-x64.\\n'); process.exit(1);`);
   await assert.rejects(runCcusage({ cli }), (e) => e.code === 'binary-missing' && /Missing optional native package/.test(e.message));
 });
 

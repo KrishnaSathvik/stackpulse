@@ -1,15 +1,16 @@
-// Codex corrections (src/collectors/codex.js), run against the real pinned collector
-// on synthetic Codex homes. Each test also pins the upstream behaviour being
-// corrected, so a collector upgrade that changes it is noticed.
+// Codex usage run through the real pinned collector on synthetic Codex homes: the
+// service-tier correction (src/collectors/codex.js) and forked sessions, which the
+// collector itself counts once since 20.1.4. A collector upgrade that changes either
+// is noticed here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { collectReport, normalizeCcusageReport, resolveCcusage, runCcusage } from '../../src/collectors/ccusage.js';
-import { configuredServiceTier, ownForkSession, sweepStaleTempDirs, tempDir, TEMP_PREFIX, tierChangesCost, writeRecoveredHome } from '../../src/collectors/codex.js';
+import { configuredServiceTier, sweepStaleTempDirs, TEMP_PREFIX, tierChangesCost } from '../../src/collectors/codex.js';
 
 const found = resolveCcusage();
 const skip = !found.ok && found.reason;
@@ -113,7 +114,7 @@ const parentLines = [
 /**
  * A fork replays parent history, then adds its own usage (40K + 4K, then 50K + 5K).
  * `window`: after compaction a paginated fork replays only the parent's recent
- * events, not its start — the case the collector drops (found in real Codex logs).
+ * events, not its start (found in real Codex logs).
  */
 function forkLines(id, parent, ts, ownTs, { window = false } = {}) {
   const replays = [
@@ -134,60 +135,34 @@ const OWN = 44000 + 55000;
 const PARENT = 1100 + 2200 + 3300;
 const burst = '2026-10-20T11:00:00.000Z';
 
-test('a fork written in one burst after compaction is dropped upstream and recovered once, without its parent\'s history', { skip }, async (t) => {
+test('forks add only their own usage, also when written in one burst after compaction', { skip }, async (t) => {
   const home = codexHome(t, {
     'parent-p': parentLines,
-    // Whole thread written at the fork's creation time, replaying a window of the parent: upstream drops it.
+    // Whole thread written at the fork's creation time, replaying a window of the parent.
     'burst-f': forkLines('f0000000-0000-0000-0000-000000000002', P, burst, [burst, burst], { window: true }),
-    // Ordinary fork: replay burst first, own events later. Upstream counts it.
+    // Ordinary fork: replay burst first, own events later.
     'normal-g': forkLines('g0000000-0000-0000-0000-000000000003', P, '2026-10-20T12:00:00.000Z',
       ['2026-10-20T12:01:00.000Z', '2026-10-20T12:02:00.000Z']),
   });
-  const env = envFor(home);
-
-  const upstream = normalizeCcusageReport(await runCcusage({ env })).tools.codex;
-  assert.equal(upstream.sessions, 2, 'upstream drops the burst-written fork');
-  assert.equal(upstream.tokens.total, PARENT + OWN, 'upstream counts the parent and the ordinary fork once each');
-
-  const raw = await collectReport({ env, codexHome: home.codex });
-  const codex = normalizeCcusageReport(raw).tools.codex;
+  const codex = normalizeCcusageReport(await collectReport({ env: envFor(home), codexHome: home.codex })).tools.codex;
   assert.equal(codex.sessions, 3);
-  assert.equal(codex.tokens.total, PARENT + OWN + OWN, 'the recovered fork adds only its own usage');
+  assert.equal(codex.tokens.total, PARENT + OWN + OWN);
   assert.equal(codex.coverage.status, 'complete');
-  assert.ok(codex.diagnostics.some(d => d.code === 'codex-forks-recovered' && d.level === 'info'));
   assert.equal(codex.daily.reduce((a, d) => a + d.totalTokens, 0), codex.tokens.total, 'daily rows agree');
-  assert.deepEqual(raw.codex.recovered, ['2026/10/20/rollout-burst-f']);
 });
 
-test('a dropped fork whose parent is missing is not guessed at: not counted, reported, coverage incomplete', { skip }, async (t) => {
+test('a fork whose parent is missing is counted, with a warning that some of it may repeat', { skip }, async (t) => {
   const home = codexHome(t, {
     'orphan-h': forkLines('h0000000-0000-0000-0000-000000000004', 'missing-parent', burst, [burst, burst]),
     'plain-u': session('u'),
   });
   const codex = normalizeCcusageReport(await collectReport({ env: envFor(home), codexHome: home.codex })).tools.codex;
-  assert.equal(codex.sessions, 1);
-  assert.equal(codex.coverage.status, 'partial');
-  assert.ok(codex.diagnostics.some(d => d.code === 'codex-forks-unverified'));
+  assert.equal(codex.sessions, 2);
+  assert.equal(codex.coverage.status, 'complete', 'nothing was left out, so not a lower bound');
+  assert.match(codex.diagnostics.find(d => d.code === 'collector-warning').message, /1 forked session is missing .* counted twice/);
 });
 
-test('fork filter: replays and repeated snapshots removed, fork metadata dropped', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'sp-fork-unit-'));
-  try {
-    const f = join(dir, 'f.jsonl');
-    writeFileSync(f, forkLines('f1', P, burst, [burst, burst], { window: true }).join('\n') + '\n');
-    const parentKeys = new Set(parentLines.slice(2).map(l => JSON.parse(l).payload.info.total_token_usage)
-      .map(u => JSON.stringify(Object.keys(u).sort().map(k => [k, u[k]]))));
-    const own = ownForkSession(f, parentKeys);
-    assert.equal(own.replayed, 2);
-    assert.equal(own.tokens, OWN);
-    const out = own.text.trim().split('\n').map(l => JSON.parse(l));
-    assert.equal(out[0].payload.forked_from_id, undefined);
-    assert.equal(out[0].payload.id, 'f1');
-    assert.equal(out.filter(o => o.payload?.type === 'token_count').length, 3, 'own events kept, repeated snapshot left for the collector');
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-});
-
-// ─── Temporary folders: private, usage-only, always removed ─────────────────
+// ─── Temporary folders: always removed ─────────────────
 // Each test gets its own temp root (TMPDIR), so parallel test files can't interfere.
 function privateTmp(t) {
   const root = mkdtempSync(join(tmpdir(), 'sp-test-tmp-'));
@@ -198,11 +173,10 @@ function privateTmp(t) {
 }
 const ours = (root) => readdirSync(root).filter(n => n.startsWith(TEMP_PREFIX));
 
-test('temporary views and copies are removed after a scan', { skip }, async (t) => {
+test('temporary views are removed after a scan', { skip }, async (t) => {
   const root = privateTmp(t);
   const home = codexHome(t, { 'parent-p': parentLines, 'burst-f': forkLines('f9', P, burst, [burst, burst], { window: true }) }, 'service_tier = "priority"\n');
-  const raw = await collectReport({ env: envFor(home), codexHome: home.codex });
-  assert.equal(raw.codex.recovered.length, 1, 'the fork was recovered through a temp copy');
+  await collectReport({ env: envFor(home), codexHome: home.codex });
   assert.deepEqual(ours(root), []);
 });
 
@@ -213,35 +187,6 @@ test('temporary folders are removed when the collector fails', { skip }, async (
   writeFileSync(cli, 'process.stderr.write("error: simulated failure\\n"); process.exit(3);');
   await assert.rejects(collectReport({ env: envFor(home), codexHome: home.codex, cli }));
   assert.deepEqual(ours(root), []);
-});
-
-test('recovered copies are private (0700 folders, 0600 files) and hold usage only', (t) => {
-  if (process.platform === 'win32') return;   // POSIX modes
-  privateTmp(t);
-  const dir = mkdtempSync(join(tmpdir(), 'sp-fork-'));
-  const fork = join(dir, 'f.jsonl');
-  const secret = 'PLEASE-DO-NOT-COPY-THIS-MESSAGE';
-  const lines = forkLines('f1', P, burst, [burst, burst], { window: true });
-  lines.splice(2, 0,
-    line(burst, 'response_item', { type: 'message', role: 'user', content: [{ type: 'input_text', text: secret }] }),
-    line(burst, 'compacted', { message: secret, replacement_history: [secret], latest_token_usage_record: { usage: usage(1, 0, 1) } }));
-  writeFileSync(fork, lines.join('\n') + '\n');
-  const parentKeys = new Set();
-  const own = ownForkSession(fork, parentKeys);
-  assert.ok(!own.text.includes(secret), 'no conversation text in the copy');
-  assert.ok(own.text.includes('"token_count"') && own.text.includes(MODEL), 'usage and model kept');
-
-  const configDir = join(dir, 'cfg'); mkdirSync(configDir);
-  writeFileSync(join(configDir, 'config.toml'), 'service_tier = "priority"\n[mcp_servers.x]\nenv = { TOKEN = "' + secret + '" }\n');
-  const t2 = tempDir('perm');
-  t.after(() => { t2.cleanup(); rmSync(dir, { recursive: true, force: true }); });
-  writeRecoveredHome([{ period: '2026/10/20/rollout-f', dir: 'sessions', ...own }], t2.dir, configDir);
-  const mode = (p) => statSync(p).mode & 0o777;
-  assert.equal(mode(t2.dir), 0o700);
-  assert.equal(mode(join(t2.dir, 'sessions', '2026', '10', '20')), 0o700);
-  assert.equal(mode(join(t2.dir, 'sessions', '2026', '10', '20', 'rollout-f.jsonl')), 0o600);
-  assert.equal(readFileSync(join(t2.dir, 'config.toml'), 'utf-8'), 'service_tier = "priority"\n', 'only the tier, not the rest of the config');
-  assert.equal(mode(join(t2.dir, 'config.toml')), 0o600);
 });
 
 test('folders left by a crash are swept at the next scan, without following links', (t) => {
@@ -265,7 +210,7 @@ test('Ctrl+C during a scan removes the temporary folders', { skip: process.platf
   const child = spawn(process.execPath, ['--input-type=module', '-e', `
     const { tempDir } = await import(${JSON.stringify(mod)});
     const { writeFileSync } = await import('node:fs');
-    const t = tempDir('forks'); writeFileSync(t.dir + '/copy.jsonl', 'usage', { mode: 0o600 });
+    const t = tempDir('view'); writeFileSync(t.dir + '/copy.jsonl', 'usage', { mode: 0o600 });
     console.log(t.dir); setInterval(() => {}, 1000);`], { env: { ...process.env, TMPDIR: root }, stdio: ['ignore', 'pipe', 'inherit'] });
   const dir = await new Promise(r => child.stdout.once('data', d => r(String(d).trim())));
   assert.ok(existsSync(dir), 'folder exists while the scan runs');
