@@ -10,6 +10,7 @@
 export const FONT = "Inter, 'SF Pro Display', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 const GREEN_ON_DARK = ['#14532D', '#15803D', '#22C55E', '#4ADE80'];
+const GREEN_ON_TINT = ['#1A6B3A', '#1D9048', '#2BC765', '#7DEDA6'];   // for panels that are not neutral black
 const GREEN_ON_LIGHT = ['#8FE3A8', '#3CC865', '#1F9A48', '#14602F'];
 
 const themes = {
@@ -27,13 +28,13 @@ const themes = {
   cosmic: {
     bg: '#04070F', surface: '#090E1A', surfaceAlt: '#111829', border: '#212B42', borderAccent: '#344261',
     text: '#F4F7FF', textMuted: '#A0AECB', accent: '#7C8CFF', label: '#A5B1FF', button: '#5564E8', onAccent: '#FFFFFF', headline: '#FFFFFF',
-    glow: 0.12, tools: ['#7C8CFF', '#EEECFF', '#5E6C9A', '#AABFDE', '#325CE3', '#8E8AAC', '#815CEE', '#3781C7'], days: GREEN_ON_DARK,
+    glow: 0.12, tools: ['#7C8CFF', '#EEECFF', '#5E6C9A', '#AABFDE', '#325CE3', '#8E8AAC', '#815CEE', '#3781C7'], days: GREEN_ON_TINT,
   },
   // Embers: warm charcoal and one orange
   forge: {
     bg: '#0A0807', surface: '#110E0C', surfaceAlt: '#1A1613', border: '#2F2823', borderAccent: '#4A3F37',
     text: '#FFF9F3', textMuted: '#B9AA9D', accent: '#F9812A', label: '#FDA761', button: '#C2540A', onAccent: '#FFFFFF', headline: '#FFFFFF',
-    glow: 0.09, tools: ['#F9812A', '#FAECDD', '#81654E', '#D3B99C', '#CB5300', '#B38F7F', '#C27F22', '#FEB763'], days: ['#5C2D0C', '#9A4510', '#D9620F', '#FB923C'],
+    glow: 0.09, tools: ['#F9812A', '#FAECDD', '#81654E', '#D3B99C', '#CB5300', '#B38F7F', '#C27F22', '#FEB763'], days: ['#6E3510', '#A34B12', '#DE6812', '#FDA45B'],
   },
   // Ice: white and sky blue
   arctic: {
@@ -45,13 +46,13 @@ const themes = {
   verdant: {
     bg: '#050906', surface: '#0A100C', surfaceAlt: '#121B15', border: '#223028', borderAccent: '#34493C',
     text: '#F3FBF5', textMuted: '#A0B5A7', accent: '#22C55E', label: '#5BDC8B', button: '#15803D', onAccent: '#FFFFFF', headline: '#FFFFFF',
-    glow: 0.08, tools: ['#22C55E', '#E2F4E8', '#507564', '#A1C8B5', '#3B9423', '#87FB6D', '#28E9A9', '#7F977A'], days: GREEN_ON_DARK,
+    glow: 0.08, tools: ['#22C55E', '#E2F4E8', '#507564', '#A1C8B5', '#3B9423', '#87FB6D', '#28E9A9', '#7F977A'], days: GREEN_ON_TINT,
   },
   // Night city: near-black violet and one pink
   neon: {
     bg: '#08050C', surface: '#0F0A15', surfaceAlt: '#191122', border: '#30223D', borderAccent: '#4B365E',
     text: '#FDF8FF', textMuted: '#BBA8C8', accent: '#E066F5', label: '#EE9BFB', button: '#A62BBD', onAccent: '#FFFFFF', headline: '#FFFFFF',
-    glow: 0.1, tools: ['#E066F5', '#F1EBFD', '#706585', '#AFA4C6', '#8A4ADA', '#F1AAF7', '#AC69B2', '#A97CF0'], days: ['#5B1A6E', '#8E2FA8', '#C74FE0', '#F0ABFC'],
+    glow: 0.1, tools: ['#E066F5', '#F1EBFD', '#706585', '#AFA4C6', '#8A4ADA', '#F1AAF7', '#AC69B2', '#A97CF0'], days: ['#632078', '#9434AE', '#C955E2', '#F3B8FD'],
   },
 };
 
