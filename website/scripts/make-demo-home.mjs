@@ -3,9 +3,9 @@
 // on-disk format, so the real StackPulse CLI can be run against it to produce
 // website screenshots. No real usage data is involved.
 //
-//   node scripts/make-demo-home.mjs <empty-dir>
+//   node scripts/make-demo-home.mjs <empty-dir> [last day, default 2026-10-31]
 //
-// Tools: Claude Code, Codex, Gemini CLI, Cursor, Aider. 364 days ending 2026-10-31,
+// Tools: Claude Code, Codex, Gemini CLI, Cursor, Aider. 364 days,
 // with tools picked up (and Aider dropped) at different points in the year.
 // Needs Node 22.5+ (node:sqlite) for the Cursor database, and git for Aider.
 import { execFileSync } from 'node:child_process';
@@ -29,7 +29,10 @@ const uuid = () => `${hex(8)}-${hex(4)}-4${hex(3)}-8${hex(3)}-${hex(12)}`;
 const write = (rel, text) => { const f = join(home, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); return f; };
 const jsonl = (rows) => rows.map(r => JSON.stringify(r)).join('\n') + '\n';
 
-const END = Date.parse('2026-10-31T00:00:00Z');
+const LAST = process.argv[3] || '2026-10-31';
+const END = Date.parse(`${LAST}T00:00:00Z`);
+// A demo that runs into December also uses the models people moved to by then.
+const recent = (date) => LAST > '2026-10-31' && date >= '2026-08-01';
 const DAYS = 364;
 // Day index from which each tool is in use (Aider stops at its `until`).
 const SINCE = { claude: 45, codex: 170, gemini: 230, cursor: 0, aider: 0 }, AIDER_UNTIL = 190;
@@ -53,7 +56,8 @@ days.forEach((day, i) => {
   if (i >= SINCE.claude) for (let s = 0, n = Math.max(1, Math.round(level * int(1, 4))); s < n; s++) {
     const sessionId = uuid();
     const project = pick([['-Users-demo-Projects-atlas-api', 3], ['-Users-demo-Projects-web-console', 2], ['-Users-demo-Projects-ml-pipeline', 1]]);
-    const model = pick([['claude-sonnet-4-5-20250929', 5], ['claude-opus-4-6', 3], ['claude-haiku-4-5-20251001', 1]]);
+    const model = pick(recent(date) ? [['claude-sonnet-5-6', 4], ['claude-opus-5-6', 4], ['claude-haiku-5-5', 1]]
+      : [['claude-sonnet-4-5-20250929', 5], ['claude-opus-4-6', 3], ['claude-haiku-4-5-20251001', 1]]);
     let t = at(day, int(9, 20), int(0, 59));
     const rows = [{ type: 'user', sessionId, timestamp: t.toISOString(), uuid: uuid(), message: { role: 'user', content: 'demo' } }];
     for (let m = 0, k = int(4, 14); m < k; m++) {
@@ -73,7 +77,7 @@ days.forEach((day, i) => {
       const id = uuid();
       const start = at(day, int(10, 21), int(0, 59));
       const stamp = start.toISOString().slice(0, 19).replace(/:/g, '-');
-      const model = pick([['gpt-5-codex', 3], ['gpt-5.5-codex-max', 2]]);
+      const model = pick(recent(date) ? [['gpt-6.3-astra', 3], ['gpt-6.2-sol', 2]] : [['gpt-5-codex', 3], ['gpt-5.5', 2]]);
       const total = { input_tokens: 0, cached_input_tokens: 0, output_tokens: 0, reasoning_output_tokens: 0, total_tokens: 0 };
       const rows = [
         { timestamp: start.toISOString(), type: 'session_meta', payload: { id, timestamp: start.toISOString(), cwd: '/Users/demo/Projects/atlas-api', originator: 'codex_cli_rs', cli_version: '0.50.0' } },

@@ -79,6 +79,11 @@ class Session:
 
 
 def run(a, scenario, cols):
+    if scenario == 'recap':                        # the fixture's usage is from October 2026
+        now = time.localtime()
+        if (now.tm_year - 1 if now.tm_mon == 1 else now.tm_year) != 2026:
+            print(f'SKIP [recap @{cols}] the fixture has no usage from the default year')
+            return True
     env = {k: v for k, v in os.environ.items() if k != 'FORCE_COLOR'}
     if scenario == 'nocolor':
         env['NO_COLOR'] = '1'
@@ -104,7 +109,7 @@ def run(a, scenario, cols):
     checks = {}
 
     if scenario == 'customize':
-        answer(r'What would you like to do\?', DOWN, DOWN, ENTER)        # Customize report
+        answer(r'What would you like to do\?', DOWN, DOWN, DOWN, ENTER)  # Customize report
         answer(r'Tools to include', DOWN, DOWN, SPACE, ENTER)            # + first undetected tool (OpenCode)
         answer(r'Sessions', b'7', ENTER)
         answer(r'Tokens used, in thousands', ENTER)                       # blank: unknown
@@ -151,15 +156,23 @@ def run(a, scenario, cols):
             'no share URL in terminal': 'twitter.com/intent' not in s.text(),
             'scrollback kept (no terminal reset)': '\x1bc' not in s.raw,
         }
+    elif scenario == 'recap':
+        answer(r'What would you like to do\?', DOWN, DOWN, ENTER)        # Make my <year> recap
+        s.expect(r'Your \d{4} recap is ready')
+        code = s.wait()
+        files = os.listdir(out)
+        html = open(os.path.join(out, files[0]), encoding='utf-8').read() if len(files) == 1 else ''
+        checks = {'exit 0': code == 0, 'recap file': re.fullmatch(r'stackpulse-\d{4}\.html', files[0]) is not None,
+                  'tokens 24.2K': '>24.2K<' in html, 'can be saved as an image': 'Save image' in html}
     elif scenario == 'details':
-        answer(r'What would you like to do\?', DOWN, DOWN, DOWN, ENTER)  # View details
+        answer(r'What would you like to do\?', DOWN, DOWN, DOWN, DOWN, ENTER)  # View details
         answer(r'Show details for', ENTER)                                # Claude Code
         s.expect(r'Cache reads\s+10\.0K\s+68\.0%')
         s.expect(r'claude-zephyr-9-1\s+(tokens\s)?300\s+(·\scost\s)?—\s+(·\s)?no\sprice')   # table or stacked layout
         answer(r'Show details for', DOWN, DOWN, ENTER)                    # Detection results
         s.expect(r'Aider\s+— not found')
         answer(r'Show details for', DOWN, DOWN, DOWN, ENTER)              # Back
-        answer(r'What would you like to do\?', DOWN, DOWN, DOWN, DOWN, ENTER)  # Exit
+        answer(r'What would you like to do\?', DOWN, DOWN, DOWN, DOWN, DOWN, ENTER)  # Exit
         s.expect(r'No report was written')
         code = s.wait()
         checks = {'exit 0': code == 0, 'no file written': not os.listdir(out)}
@@ -190,13 +203,13 @@ def main():
     ap.add_argument('--home', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--bin', default=os.path.join(os.path.dirname(__file__), '..', '..', 'index.js'))
-    ap.add_argument('--scenario', action='append', help='customize, defaults, details, nocolor, cancel (default: all)')
+    ap.add_argument('--scenario', action='append', help='customize, defaults, recap, details, nocolor, cancel (default: all)')
     ap.add_argument('--cols', type=int, action='append', help='terminal width(s) (default: 120)')
     ap.add_argument('--dump', help='directory to save each raw terminal stream (for visual QA)')
     a = ap.parse_args()
     ok = True
     for cols in a.cols or [120]:
-        for scenario in a.scenario or ['customize', 'defaults', 'details', 'nocolor', 'cancel']:
+        for scenario in a.scenario or ['customize', 'defaults', 'recap', 'details', 'nocolor', 'cancel']:
             ok = run(a, scenario, cols) and ok
     sys.exit(0 if ok else 1)
 

@@ -67,6 +67,10 @@ run(['--init', 'card.yaml']);
 run(['--config', 'card.yaml', '-o', 'card']);
 assert.ok(readFileSync(join(work, 'card.html'), 'utf-8').includes('My AI Coding Stack'));
 
+step('--recap');
+run(['--recap', '2026']);
+assert.ok(readFileSync(join(work, 'stackpulse-2026.html'), 'utf-8').includes('My 2026 in AI coding'));
+
 step('adapter scan from the installed package');
 const scan = `
   const base = ${JSON.stringify(pathToFileURL(join(pkgDir, 'parsers')).href)} + '/';

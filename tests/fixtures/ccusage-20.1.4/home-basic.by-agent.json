@@ -61,28 +61,27 @@
           "modelBreakdowns": [
             {
               "cacheCreationTokens": 0,
+              "cacheReadTokens": 2000,
+              "cost": 0.021,
+              "inputTokens": 1000,
+              "modelName": "gpt-5.5",
+              "outputTokens": 500
+            },
+            {
+              "cacheCreationTokens": 0,
               "cacheReadTokens": 4000,
               "cost": 0.01175,
               "inputTokens": 1000,
               "modelName": "gpt-5-codex",
               "outputTokens": 1000
-            },
-            {
-              "cacheCreationTokens": 0,
-              "cacheReadTokens": 2000,
-              "cost": 0,
-              "inputTokens": 1000,
-              "missingPricing": true,
-              "modelName": "gpt-5.5-codex-max",
-              "outputTokens": 500
             }
           ],
           "modelsUsed": [
             "gpt-5-codex",
-            "gpt-5.5-codex-max"
+            "gpt-5.5"
           ],
           "outputTokens": 1500,
-          "totalCost": 0.01175,
+          "totalCost": 0.03275,
           "totalTokens": 9500
         }
       ],
@@ -102,6 +101,14 @@
           "cost": 0.035,
           "inputTokens": 1000,
           "modelName": "claude-opus-4-6",
+          "outputTokens": 500
+        },
+        {
+          "cacheCreationTokens": 0,
+          "cacheReadTokens": 2000,
+          "cost": 0.021,
+          "inputTokens": 1000,
+          "modelName": "gpt-5.5",
           "outputTokens": 500
         },
         {
@@ -136,15 +143,6 @@
           "missingPricing": true,
           "modelName": "claude-zephyr-9-1",
           "outputTokens": 100
-        },
-        {
-          "cacheCreationTokens": 0,
-          "cacheReadTokens": 2000,
-          "cost": 0,
-          "inputTokens": 1000,
-          "missingPricing": true,
-          "modelName": "gpt-5.5-codex-max",
-          "outputTokens": 500
         }
       ],
       "modelsUsed": [
@@ -153,11 +151,11 @@
         "claude-sonnet-4-5-20250929",
         "claude-zephyr-9-1",
         "gpt-5-codex",
-        "gpt-5.5-codex-max"
+        "gpt-5.5"
       ],
       "outputTokens": 2450,
       "period": "2026-10-20",
-      "totalCost": 0.05245000000000001,
+      "totalCost": 0.07345000000000002,
       "totalTokens": 24000
     },
     {
@@ -262,29 +260,28 @@
       "modelBreakdowns": [
         {
           "cacheCreationTokens": 0,
+          "cacheReadTokens": 2000,
+          "cost": 0.021,
+          "inputTokens": 1000,
+          "modelName": "gpt-5.5",
+          "outputTokens": 500
+        },
+        {
+          "cacheCreationTokens": 0,
           "cacheReadTokens": 4000,
           "cost": 0.01175,
           "inputTokens": 1000,
           "modelName": "gpt-5-codex",
           "outputTokens": 1000
-        },
-        {
-          "cacheCreationTokens": 0,
-          "cacheReadTokens": 2000,
-          "cost": 0,
-          "inputTokens": 1000,
-          "missingPricing": true,
-          "modelName": "gpt-5.5-codex-max",
-          "outputTokens": 500
         }
       ],
       "modelsUsed": [
         "gpt-5-codex",
-        "gpt-5.5-codex-max"
+        "gpt-5.5"
       ],
       "outputTokens": 1500,
       "period": "2026/10/20/rollout-2026-10-20T12-00-00-22222222-bbbb-4bbb-8bbb-000000000001",
-      "totalCost": 0.01175,
+      "totalCost": 0.03275,
       "totalTokens": 9500
     },
     {
@@ -345,11 +342,10 @@
     "cacheReadTokens": 16000,
     "inputTokens": 3650,
     "outputTokens": 2550,
-    "totalCost": 0.054250000000000013,
+    "totalCost": 0.07525000000000001,
     "totalTokens": 24200,
     "unpricedModels": [
-      "claude-zephyr-9-1",
-      "gpt-5.5-codex-max"
+      "claude-zephyr-9-1"
     ]
   }
 }

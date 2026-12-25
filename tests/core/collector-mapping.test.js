@@ -16,7 +16,7 @@ const report = {
   daily: [
     { period: '2026-10-01', agent: 'all', totalTokens: 999_999_999, totalCost: 999, agents: [
       row('claude', 1000, 1, [model('claude-opus-4-6', 1000, 1)]),
-      row('codex', 2000, 2, [model('gpt-5-codex', 1500, 1.5), model('gpt-5.5-codex-max', 500, 0.5)]),
+      row('codex', 2000, 2, [model('gpt-5-codex', 1500, 1.5), model('gpt-5.5', 500, 0.5)]),
       row('opencode', 3000, 3, [model('anthropic/claude-sonnet-4-5', 3000, 3)]),
       row('amp', 4000, 4, [model('claude-sonnet-4-5', 4000, 4)]),
       row('pi', 5000, 5, [model('gpt-5-mini', 5000, 5)]),

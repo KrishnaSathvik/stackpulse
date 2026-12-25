@@ -62,20 +62,22 @@ export function header(version, { max = Infinity } = {}) {
  *   failed   detected, but reading failed
  *   missing  not installed
  */
-export function scanSummary(scan, { max }) {
+/** `year`: the scan counted only that year. */
+export function scanSummary(scan, { max, year }) {
   const lines = [];
   const found = Object.keys(scan.results);
   const detected = found.length + scan.empty.length + Object.keys(scan.failed).length;
   const counts = [`${detected} ${detected === 1 ? 'tool' : 'tools'} detected`, `${scan.missing.length} not found`];
+  if (year) counts.push(`${year} only`);
   const mark = Object.keys(scan.failed).length ? ui.warn(sym.warn) : ui.ok(sym.ok);
   lines.push(...para(`${mark} Scan complete ${sym.bullet} ${counts.join(` ${sym.bullet} `)}`, max, { hang: '  ' }));
 
   if (found.length === 0) {
     lines.push('');
     lines.push(...para(detected
-      ? 'No usage data was found in the detected tools yet.'
+      ? `No usage data${year ? ` from ${year}` : ''} was found in the detected tools${year ? '' : ' yet'}.`
       : `None of the ${AI_TOOLS.length} supported tools were found on this machine.`, max));
-    lines.push(...para('You can still build a report by entering numbers yourself: choose "Customize report", or run stackpulse --init to start from a config file.', max));
+    if (!year) lines.push(...para('You can still build a report by entering numbers yourself: choose "Customize report", or run stackpulse --init to start from a config file.', max));
   } else {
     const anyIncomplete = found.some(k => scan.results[k].coverage?.status === 'partial');
     const columns = [
@@ -103,7 +105,7 @@ export function scanSummary(scan, { max }) {
     if (notes.length) { lines.push(''); for (const n of notes) lines.push(...para(n, max)); }
   }
 
-  const problems = problemLines(scan, { max });
+  const problems = problemLines(year ? { ...scan, empty: [] } : scan, { max });
   if (problems.length) { lines.push(''); lines.push(...problems); }
   return lines;
 }
@@ -256,6 +258,21 @@ export function completion({ htmlPath, displayPath, theme, cardData, openHint },
     lines.push(...para(`Open it in a browser: ${openHint}`, max, { hang: '  ' }));
     lines.push(...para('To save a PDF, use your browser’s Print command.', max));
   }
+  return lines;
+}
+
+/** After the yearly recap is written. */
+export function recapDone({ htmlPath, displayPath, recap, openHint }, { max }) {
+  const field = (label, value) => wrap(value, Math.max(10, max - 12)).map((l, i) => `  ${(i ? '' : label).padEnd(10)}${l}`);
+  const lines = [
+    `  ${ui.ok(sym.ok)} ${ui.strong(`Your ${recap.year} recap is ready`)}`,
+    '',
+    ...field('File', ui.accent(displayPath)),
+  ];
+  if (htmlPath !== displayPath) lines.push(width(htmlPath) <= max - 12 ? `  ${'Full path'.padEnd(10)}${htmlPath}` : '  Full path', ...(width(htmlPath) <= max - 12 ? [] : [`  ${htmlPath}`]));
+  lines.push('');
+  if (openHint) lines.push(...para(`Open it in a browser: ${openHint}`, max, { hang: '  ' }));
+  lines.push(...para(`Then press Save image to get a picture to share.${recap.cost != null ? ' Hide cost takes the cost off it.' : ''}`, max));
   return lines;
 }
 

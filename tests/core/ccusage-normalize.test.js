@@ -14,7 +14,7 @@ const fixture = JSON.parse(readFileSync(new URL('../fixtures/ccusage-20.1.4/home
 //     tokens = (1000+500+2000+10000) + (200+100) + (300+300) + (100+100) + (50+50) = 14,700
 //   Codex: 1 session that switches model mid-session.
 //     gpt-5-codex: 1000 new input + 4000 cached + 1000 output (600 reasoning inside) = 6,000
-//     gpt-5.5-codex-max: delta 1000 + 2000 cached + 500 output = 3,500
+//     gpt-5.5: delta 1000 + 2000 cached + 500 output = 3,500
 const { tools, otherAgents, diagnostics } = normalizeCcusageReport(fixture);
 
 test('each agent is attributed only its own usage (no cross-agent double count)', () => {
@@ -43,8 +43,8 @@ test('token categories are additive and reasoning is not added twice', () => {
 test('model switches inside one session are attributed per model', () => {
   const byId = Object.fromEntries(tools.codex.modelBreakdown.map(m => [m.model, m]));
   assert.equal(byId['gpt-5-codex'].tokens_used, 6);
-  assert.equal(byId['gpt-5.5-codex-max'].tokens_used, 3.5);
-  assert.equal(byId['gpt-5.5-codex-max'].displayName, 'GPT-5.5 Codex Max');
+  assert.equal(byId['gpt-5.5'].tokens_used, 3.5);
+  assert.equal(byId['gpt-5.5'].displayName, 'GPT-5.5');
 });
 
 test('unknown future model IDs are kept and never priced at $0', () => {

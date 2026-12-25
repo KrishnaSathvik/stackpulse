@@ -17,6 +17,7 @@ import {
 import { ui, sym, para, contentWidth } from './src/cli/term.js';
 import * as screens from './src/cli/screens.js';
 import { openFile, openHint } from './src/cli/open.js';
+import { buildRecap, clipToYear, defaultRecapYear, generateRecapHTML } from './src/reporting/recap.js';
 import { detect as detectClaudeCode,  parse as parseClaudeCode  } from './parsers/claude-code.js';
 import { detect as detectCodex,       parse as parseCodex       } from './parsers/codex.js';
 import { detect as detectOpenCode,    parse as parseOpenCode    } from './parsers/opencode.js';
@@ -85,7 +86,9 @@ function fail(message) {
 const firstLine = (s) => String(s ?? '').split('\n').map(l => l.trim()).find(Boolean) || '';
 
 // ─── Scan ─────────────────────────────────────────────────────────────────────
-async function scanMachine() {
+/** @param {number} [year]  count only this calendar year */
+async function scanMachine(year) {
+  const range = year ? { since: `${year}-01-01`, until: `${year}-12-31` } : {};
   const results = {}, failed = {}, empty = [], missing = [], detected = [];
   for (const t of AI_TOOLS) {
     let found = false;
@@ -105,7 +108,8 @@ async function scanMachine() {
   let done = 0;
   await Promise.allSettled(detected.map(async (key) => {
     try {
-      const data = await PARSERS[key]();
+      const found = await PARSERS[key](range);
+      const data = year ? clipToYear(found, year) : found;
       if (data && (data.sessions || data.tokens_used || data.commits)) results[key] = data;
       else empty.push(key);
     } catch (err) {
@@ -273,10 +277,30 @@ async function detailsMenu(scan) {
   }
 }
 
+// ─── Yearly recap ─────────────────────────────────────────────────────────────
+/** The recap is written on its own: it reads one year, so its totals differ from the report's. */
+function recapResult(scan, year, opts) {
+  return {
+    recap: buildRecap(scan.results, { year, username: opts.username, theme: opts.theme || 'dark', title: opts.title }),
+    outputBase: opts.outputGiven ? opts.output : `stackpulse-${year}`,
+    open: !!opts.open,
+  };
+}
+
+/** `--recap [year]` → the year, or a clear failure. */
+function recapYear(value) {
+  const now = new Date();
+  if (value === true) return defaultRecapYear(now);
+  const year = Number(value);
+  if (!/^\d{4}$/.test(value) || year < 2020 || year > now.getFullYear()) fail(`--recap takes a year from 2020 to ${now.getFullYear()}, for example: stackpulse --recap ${now.getFullYear()}`);
+  return year;
+}
+
 // ─── Main flow ────────────────────────────────────────────────────────────────
 async function runInteractive(scan, opts) {
   const hasData = Object.keys(scan.results).length > 0;
   const file = `${opts.output || 'stackpulse'}.html`;
+  const year = defaultRecapYear();
   for (;;) {
     gap();
     const action = await ask.select({
@@ -287,6 +311,7 @@ async function runInteractive(scan, opts) {
           { name: 'Generate report', value: 'generate', description: `${defaultDetails(opts).theme} theme, all detected tools ${sym.bullet} saves ${file}` },
           { name: 'Generate and open in browser', value: 'generate-open', description: `Same report, then opens ${file}` },
         ] : []),
+        ...(hasData ? [{ name: `Make my ${year} recap`, value: 'recap', description: `One picture of your ${year} to share ${sym.bullet} saves ${opts.outputGiven ? opts.output : `stackpulse-${year}`}.html` }] : []),
         { name: 'Customize report', value: 'customize', description: 'Choose tools, metrics, theme, title, handle and file name' },
         ...(hasData ? [{ name: 'View details', value: 'details', description: 'Token types, models and detection results' }] : []),
         { name: 'Exit', value: 'exit', description: 'Leave without writing a report' },
@@ -295,14 +320,21 @@ async function runInteractive(scan, opts) {
     if (action === 'exit') { gap(); print('  No report was written.'); gap(); return null; }
     if (action === 'details') { await detailsMenu(scan); continue; }
     if (action === 'customize') return customize(scan, opts);
+    if (action === 'recap') {
+      gap();
+      const yearScan = await scanMachine(year);
+      if (Object.keys(yearScan.results).length) return recapResult(yearScan, year, opts);
+      print(`  No usage from ${year} was found.`);
+      continue;
+    }
     return { ...defaultReport(scan, opts), open: opts.open || action === 'generate-open' };
   }
 }
 
-async function writeReport({ cardData, outputBase, open }) {
+async function writeReport({ cardData, recap, outputBase, open }) {
   const htmlPath = path.resolve(`${outputBase}.html`);
   try {
-    fs.writeFileSync(htmlPath, generateHTML(cardData), 'utf-8');
+    fs.writeFileSync(htmlPath, recap ? generateRecapHTML(recap) : generateHTML(cardData), 'utf-8');
   } catch (err) {
     fail(`Could not write ${htmlPath}: ${err.code === 'ENOENT' ? 'the folder does not exist' : err.code === 'EACCES' ? 'permission denied' : firstLine(err.message)}`);
   }
@@ -310,13 +342,15 @@ async function writeReport({ cardData, outputBase, open }) {
   const displayPath = rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel : htmlPath;
 
   gap();
-  print(screens.completion({ htmlPath, displayPath, theme: cardData.theme, cardData, openHint: open ? null : openHint(displayPath) }, { max: max() }));
+  const where = { htmlPath, displayPath, openHint: open ? null : openHint(displayPath) };
+  print(recap ? screens.recapDone({ ...where, recap }, { max: max() })
+    : screens.completion({ ...where, theme: cardData.theme, cardData }, { max: max() }));
   if (open) {
     const r = await openFile(htmlPath);
     gap();
     print(r.ok
       ? para(`${ui.ok(sym.ok)} Sent to your default browser.`, max())
-      : para(`${ui.warn(sym.warn)} Could not open the report (${r.reason}). Open ${displayPath} yourself.`, max(), { hang: '  ' }));
+      : para(`${ui.warn(sym.warn)} Could not open the file (${r.reason}). Open ${displayPath} yourself.`, max(), { hang: '  ' }));
   }
   gap();
 }
@@ -397,12 +431,14 @@ program
   .option('--timeframe <range>', 'Override timeframe')
   .option('--username <handle>', 'Override handle')
   .option('--init [file]',       'Scaffold a starter YAML config')
+  .option('--recap [year]',      'Make a shareable picture of one year (default: this year)')
   .option('-y, --yes',           'Generate with defaults, without prompts')
   .option('--open',              'Open the report in your browser when done')
   .option('--details',           'Print token types, models and detection results after the scan')
   .parse(process.argv);
 
 const opts = program.opts();
+opts.outputGiven = program.getOptionValueSource('output') === 'cli';
 if (opts.theme !== undefined && !THEME_KEYS.includes(opts.theme)) {
   console.error(`error: unknown theme '${opts.theme}'. Choose one of: ${THEME_KEYS.join(', ')}`);
   process.exit(1);
@@ -418,6 +454,7 @@ const isCancel = (err) => err?.name === 'ExitPromptError' || err?.name === 'Abor
     return;
   }
   if (opts.config) {
+    if (opts.recap !== undefined) fail('--recap reads the usage on this machine, so it cannot be used with --config.');
     gap();
     print(`  Loading config: ${opts.config}`);
     await writeReport(runFromConfig(opts.config, opts));
@@ -425,6 +462,14 @@ const isCancel = (err) => err?.name === 'ExitPromptError' || err?.name === 'Abor
   }
 
   gap();
+  if (opts.recap !== undefined) {
+    const year = recapYear(opts.recap);
+    const scan = await scanMachine(year);
+    print(screens.scanSummary(scan, { max: max(), year }));
+    if (!Object.keys(scan.results).length) fail(`No usage from ${year} was found, so there is no recap to make.`);
+    await writeReport(recapResult(scan, year, opts));
+    return;
+  }
   const scan = await scanMachine();
   print(screens.scanSummary(scan, { max: max() }));
   if (opts.details) printAllDetails(scan);

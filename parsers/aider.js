@@ -84,6 +84,21 @@ function findAiderFiles(roots, maxDepth = 2) {
   return uniqueByIdentity(found);
 }
 
+/**
+ * Prompts per day inside a date range, from the "# aider chat started at <date> <time>"
+ * line aider writes at the start of each chat.
+ */
+export function historyDays(content, { since, until }) {
+  const days = {};
+  let date = null;
+  for (const line of content.split('\n')) {
+    const start = line.match(/^# aider chat started at (\d{4}-\d{2}-\d{2})/);
+    if (start) date = start[1];
+    else if (date && date >= since && date <= until && line.startsWith('#### ')) days[date] = (days[date] || 0) + 1;
+  }
+  return days;
+}
+
 function parseHistoryFile(filePath) {
   try {
     const content = readFileSync(filePath, 'utf-8');
@@ -131,15 +146,16 @@ export function isAiderCommit({ author = '', body = '' }) {
 }
 
 /** One git call per repo; parsed in JS instead of `wc` / `awk` pipelines. */
-export function aiderCommitStats(repo) {
+export function aiderCommitStats(repo, { since, until } = {}) {
   // Record separator before each commit; unit separators between fields.
-  const out = execFileSync('git', ['-C', repo, 'log', '--format=%x1e%an%x1f%B%x1f', '--shortstat'], {
+  const out = execFileSync('git', ['-C', repo, 'log', '--date=format-local:%Y-%m-%d', '--format=%x1e%an%x1f%B%x1f%ad%x1f', '--shortstat'], {
     encoding: 'utf-8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, maxBuffer: 64 * 1024 * 1024,
   });
   let commits = 0, lines = 0;
   for (const rec of out.split('\x1e').slice(1)) {
-    const [author, body = '', stat = ''] = rec.split('\x1f');
+    const [author, body = '', date = '', stat = ''] = rec.split('\x1f');
     if (!isAiderCommit({ author, body: body.trim() })) continue;
+    if ((since && date < since) || (until && date > until)) continue;
     commits++;
     const m = stat.match(/(\d+) insertions?\(\+\)/);
     if (m) lines += Number(m[1]);
@@ -147,11 +163,11 @@ export function aiderCommitStats(repo) {
   return { commits, lines };
 }
 
-function countGitCommits(roots) {
+function countGitCommits(roots, range) {
   let totalCommits = 0, totalLines = 0;
   for (const repo of findGitRepos(roots, 10)) {
     try {
-      const { commits, lines } = aiderCommitStats(repo);
+      const { commits, lines } = aiderCommitStats(repo, range);
       totalCommits += commits;
       totalLines += lines;
     } catch { /* not a readable repo, or git missing */ }
@@ -172,10 +188,12 @@ export function detect() {
   return aiderOnPath();
 }
 
+/** @param {{since?: string, until?: string}} opts  YYYY-MM-DD, inclusive; both or neither */
 export async function parse(opts = {}) {
+  const ranged = !!(opts.since && opts.until);
   const roots = getSearchRoots();
   const historyFiles = findAiderFiles(roots);
-  const gitData = countGitCommits(roots);
+  const gitData = countGitCommits(roots, opts);
 
   if (historyFiles.length === 0 && gitData.commits === 0) return null;
 
@@ -183,6 +201,15 @@ export async function parse(opts = {}) {
   const dailyMap = {};
 
   for (const file of historyFiles) {
+    if (ranged) {
+      try {
+        for (const [date, n] of Object.entries(historyDays(readFileSync(file, 'utf-8'), opts))) {
+          dailyMap[date] = (dailyMap[date] || 0) + n;
+          totalSessions += n;
+        }
+      } catch {}
+      continue;
+    }
     try {
       const { sessions, messages } = parseHistoryFile(file);
       totalSessions += sessions;
@@ -195,13 +222,15 @@ export async function parse(opts = {}) {
     } catch {}
   }
 
+  if (ranged && totalSessions === 0 && gitData.commits === 0) return null;
+
   const daily = Object.entries(dailyMap)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, sessions]) => ({ date, toolKey: 'aider', sessions }));
 
   return {
     tool:          'aider',
-    sessions:      totalSessions || historyFiles.length,
+    sessions:      totalSessions || (ranged ? 0 : historyFiles.length),
     commits:       gitData.commits,
     lines_written: gitData.linesAdded,
     tokens_used:   null,   // aider does not persist token counts in history files

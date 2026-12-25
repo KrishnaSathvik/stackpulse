@@ -23,7 +23,7 @@ s.expect(r'What would you like to do\?')
 s.expect(r'navigate')
 open(os.path.join(out, 'menu.raw'), 'w', newline='').write(s.raw)
 
-s.send(DOWN, DOWN, DOWN, ENTER)                 # View details
+s.send(DOWN, DOWN, DOWN, DOWN, ENTER)           # View details
 s.expect(r'Show details for')
 s.send(ENTER)                                   # Claude Code (first tool)
 s.expect(r'Show details for')

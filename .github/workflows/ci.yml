@@ -1,12 +1,11 @@
-# Verification matrix for StackPulse. Local file — not yet pushed or enabled.
-# The macOS and Windows jobs are the outstanding 3.3.0 release gate (Linux verified locally).
+# Tests on every system and Node version StackPulse supports.
 # The interactive-wizard step needs a POSIX PTY; on Windows the wizard must be checked by hand.
 name: ci
 
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [master, "release/**"]
 
 permissions:
   contents: read
