@@ -9,6 +9,7 @@ Regenerate after any change to the CLI output or the report:
 ```bash
 # 1. Fictional demo data (Claude Code, Codex, Gemini CLI, Cursor, Aider; 364 days)
 node scripts/make-demo-home.mjs /tmp/sp-demo-home           # Node 22.5+, git
+node scripts/make-demo-home.mjs /tmp/sp-demo-2026 2026-12-24 # the same up to December, for the recap
 
 # 2. One report per theme, written by the real CLI
 for t in dark light cosmic forge arctic verdant neon; do
@@ -27,7 +28,10 @@ XTERM=<path to @xterm/headless> node scripts/terminal-export.mjs /tmp/sp-term sr
 python3 scripts/drive-cli.py <path-to-stackpulse-repo> /tmp/sp-demo-home /tmp/sp-term-narrow 42
 XTERM=<path to @xterm/headless> node scripts/terminal-export.mjs /tmp/sp-term-narrow src/data/terminal-capture.json 42 Narrow
 
-# 5. README images (assets/cli-dark.png, assets/card-dark.png)
+# 5. README images: assets/cli-dark.png and assets/recap-dark.png (no browser needed) …
+HOME=/tmp/sp-demo-2026 TZ=UTC node <path-to-stackpulse-repo>/index.js --recap 2026 --username @demo -o /tmp/recap
+RESVG=<path to @resvg/resvg-js> FONTS=<JetBrains Mono .ttf dir> node scripts/svg-images.mjs /tmp/recap.html ../assets
+#    … save recap-dark.png as src/assets/shots/recap-dark.webp too, then assets/card-dark.png
 PUPPETEER=<puppeteer esm entry> node scripts/readme-images.mjs /tmp/sp-cards ../assets
 ```
 

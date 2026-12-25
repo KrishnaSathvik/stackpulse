@@ -136,9 +136,10 @@ export default function DocsPage() {
                   <li><strong>Scan</strong>StackPulse looks for 13 supported tools on this machine and prints sessions, tokens and cost for each one it finds.</li>
                   <li><strong>Choose</strong>Press Enter for the default report, or choose <em>Customize report</em> to pick tools, metrics, theme and file name. <em>View details</em> shows token types and models.</li>
                   <li><strong>Open</strong>It writes one standalone HTML file and prints where it saved it. Choose <em>Generate and open in browser</em> to open it straight away.</li>
+                  <li><strong>Recap</strong><em>Make my 2026 recap</em> makes one picture of this year. Open it, then press <em>Save image</em>.</li>
                 </ol>
                 <Terminal part="menu" narrow command="" title="npx stackpulse"
-                  label="What StackPulse prints: one block per tool it found, with sessions, tokens and estimated cost, then the menu: Generate report, Generate and open in browser, Customize report, View details, Exit." />
+                  label="What StackPulse prints: one block per tool it found, with sessions, tokens and estimated cost, then the menu: Generate report, Generate and open in browser, Make my 2026 recap, Customize report, View details, Exit." />
               </div>
             </DocSection>
 

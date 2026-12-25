@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { COMMAND, GITHUB_URL, LOCAL_FILES, METRIC_EXAMPLES, NAV, NPM_URL, REPORT_THEMES, TOOLS } from '../content.js';
+import { COMMAND, GITHUB_URL, LOCAL_FILES, METRIC_EXAMPLES, NAV, NPM_URL, RECAP_COMMAND, REPORT_THEMES, TOOLS } from '../content.js';
 import { CellField, CommandCopy, Icon, Kicker, Logo, Shot, Terminal, shot, useZoom } from './ui.jsx';
 
 // ── Header ──────────────────────────────────────────────────────────────────
@@ -101,7 +101,7 @@ const STORY = [
   { key: 'tools', title: 'See every tool at once',
     text: 'Totals across all your tools, how many tools reported each number, and each tool’s share of your sessions.' },
   { key: 'models', title: 'Understand models and usage',
-    text: 'A row for every tool and every model under it: sessions, tokens, estimated cost, lines and commits.' },
+    text: 'A row for every tool and every model under it, with prices for the newest ones, such as GPT-6.3 Astra and Opus 5.6.' },
   { key: 'tokens', title: 'See what your tokens are made of',
     text: 'Cache reads, cache writes, output and uncached input, so a large token total is easy to read.' },
   { key: 'activity', title: 'Explore activity over time',
@@ -130,12 +130,32 @@ export function Story() {
   );
 }
 
+// ── 3. Yearly recap ─────────────────────────────────────────────────────────
+export function Recap() {
+  return (
+    <section className="section" id="recap" aria-labelledby="recap-title">
+      <div className="container recap">
+        <div className="recap__copy reveal">
+          <Kicker index="02">New: yearly recap</Kicker>
+          <h2 id="recap-title">Your 2026 in one picture.</h2>
+          <p>Tokens, active days, your longest streak, and the tools and models you used most. Only this year counts.</p>
+          <p>Save it as an image and share it. You can hide the cost first.</p>
+          <CommandCopy command={RECAP_COMMAND} />
+        </div>
+        <div className="recap__shot reveal" style={{ '--i': 1 }}>
+          <Shot name="recap-dark" alt="A StackPulse recap picture with demo data: My 2026 in AI coding, 511.0M tokens, 1,076 sessions, 300 active days, a 20 day streak, an estimated cost of $472, top tools, top models and a cell for every day of the year." />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ── 4. Features ─────────────────────────────────────────────────────────────
 export function Features() {
   return (
     <section className="section" id="features" aria-labelledby="features-title">
       <div className="container">
-        <SplitHead index="02" kicker="Features" id="features-title" title="Built around what your tools actually record.">
+        <SplitHead index="03" kicker="Features" id="features-title" title="Built around what your tools actually record.">
           No estimates dressed up as data. StackPulse reports what each tool keeps, and says when a number covers only some of them.
         </SplitHead>
         <div className="feats">
@@ -145,7 +165,7 @@ export function Features() {
               <p>One scan checks all 13 supported tools and shows one row for each tool it found. Press Enter to write the report, or customize it first.</p>
             </div>
             <Terminal part="menu" title="npx stackpulse" command=""
-              label="A StackPulse scan: five tools found, each with sessions, tokens and estimated cost, then the menu: Generate report, Generate and open in browser, Customize report, View details, Exit." />
+              label="A StackPulse scan: five tools found, each with sessions, tokens and estimated cost, then the menu: Generate report, Generate and open in browser, Make my 2026 recap, Customize report, View details, Exit." />
           </article>
           <article className="feat feat--metrics reveal" style={{ '--i': 1 }}>
             <div className="feat__text">
@@ -206,7 +226,7 @@ export function Tools() {
       <div className="container">
         <ul className="wall reveal">
           <li className="wall__lead">
-            <Kicker index="03">Integrations</Kicker>
+            <Kicker index="04">Integrations</Kicker>
             <h2 id="tools-title"><span className="wall__num">13</span> AI coding tools, one report.</h2>
             <p>Read straight from the files each tool keeps on your machine.</p>
           </li>
@@ -252,7 +272,7 @@ export function Themes() {
   return (
     <section className="section" id="reports" aria-labelledby="themes-title">
       <div className="container">
-        <SplitHead index="04" kicker="Report themes" id="themes-title" title="Seven looks for your report.">
+        <SplitHead index="05" kicker="Report themes" id="themes-title" title="Seven looks for your report.">
           Themes style the HTML report StackPulse writes. Pick one in the CLI, or pass <code>--theme</code>.
         </SplitHead>
         <div className="themes reveal">

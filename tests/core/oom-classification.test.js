@@ -111,7 +111,7 @@ test('end to end under an aggregate limit: full run OOM-killed → one low-memor
   t.after(() => removeCgroup(cg));
   const home = mkdtempSync(join(tmpdir(), 'sp-oomfb-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const PROJECTS = 20, LINES = 3000;   // ~35 MB: too much for one run at 110 MB, fine one project at a time
+  const PROJECTS = 20, LINES = 7000;   // ~80 MB: too much for one run at 110 MB, fine one project at a time
   for (let p = 0; p < PROJECTS; p++) {
     const dir = join(home, '.claude', 'projects', `-p${p}`);
     mkdirSync(dir, { recursive: true });

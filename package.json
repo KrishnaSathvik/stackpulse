@@ -1,6 +1,6 @@
 {
   "name": "stackpulse",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "description": "Generate beautiful shareable cards for your AI coding tool usage — Claude Code, Codex, Cursor, Gemini CLI, Aider, and 8 more",
   "main": "index.js",
   "type": "module",
@@ -18,6 +18,7 @@
     "CHANGELOG.md",
     "assets/card-dark.png",
     "assets/cli-dark.png",
+    "assets/recap-dark.png",
     "website/public/logo-mark.png",
     "website/src/assets/tools/aider.png",
     "website/src/assets/tools/amp.svg",

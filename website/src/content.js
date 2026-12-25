@@ -19,6 +19,7 @@ import kiloCode from './assets/tools/kilo-code.svg';
 import aider from './assets/tools/aider.png';
 
 export const COMMAND = 'npx stackpulse';
+export const RECAP_COMMAND = 'npx stackpulse --recap';
 export const NPM_URL = 'https://www.npmjs.com/package/stackpulse';
 export const GITHUB_URL = 'https://github.com/KrishnaSathvik/stackpulse';
 
@@ -129,7 +130,7 @@ export const METRIC_KEYS = [
 ];
 export const TOOL_KEYS = ['claude_code', 'codex', 'opencode', 'amp', 'pi', 'gemini', 'qwen', 'kimi', 'cursor', 'antigravity', 'roocode', 'kilocode', 'aider'];
 
-// Docs content. Every command and flag here matches `stackpulse --help` (3.4.0).
+// Docs content. Every command and flag here matches `stackpulse --help` (3.5.0).
 // Text in backticks renders as inline code.
 export const DOCS = {
   // CLI reference: [flag or command, purpose, example]; grouped for scanning.
@@ -139,12 +140,15 @@ export const DOCS = {
       ['--open', 'Open the report in your browser when it is written', 'npx stackpulse --yes --open'],
       ['--details', 'Also print token types, models and detection results', 'npx stackpulse --details'],
     ]],
+    ['Yearly recap', [
+      ['--recap [year]', 'Make a picture of one year to share. Default: this year', 'npx stackpulse --recap'],
+    ]],
     ['Report', [
       ['-o, --output <name>', 'File name without extension. Default: stackpulse', 'npx stackpulse -o my-report'],
       ['--theme <name>', 'dark, light, cosmic, forge, arctic, verdant or neon', 'npx stackpulse --theme light'],
       ['--title <text>', 'Report title', 'npx stackpulse --title "My AI Stack"'],
       ['--timeframe <text>', 'Timeframe label', 'npx stackpulse --timeframe "2026"'],
-      ['--username <handle>', 'Handle shown on the report', 'npx stackpulse --username @you'],
+      ['--username <handle>', 'Handle shown on the report or recap', 'npx stackpulse --username @you'],
     ]],
     ['Config and info', [
       ['--init [file]', 'Write a starter config. Default: ai-usage.yaml', 'npx stackpulse --init stackpulse.yaml'],
@@ -167,7 +171,7 @@ export const DOCS = {
     ['—', 'Not recorded by this tool. A real zero shows as $0.00.'],
     ['≥', 'Lower bound: some usage has no known price and is left out.'],
     ['‡', 'Codex usage with no recorded service tier is priced at the standard rate; the estimate at your configured tier is shown too.'],
-    ['gpt-5.6-luna', 'In Codex, this row also includes auto-review usage, which has no published price and is priced at gpt-5.6-luna rates.'],
+    ['GPT-5.6 Luna', 'In Codex, this row also includes auto-review usage, which has no published price and is priced at gpt-5.6-luna rates.'],
     ['incomplete', 'Part of a tool’s data could not be read. The reason is shown, and its numbers are lower bounds.'],
   ],
   // Capability matrix. Matches the README table and parsers/.

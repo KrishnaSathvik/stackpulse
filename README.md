@@ -46,10 +46,23 @@ StackPulse scans this machine, shows one row per tool it found, and asks what to
 
 - **Generate report**: press Enter to write `stackpulse.html` with every tool it found.
 - **Generate and open in browser**: the same, then opens the file.
+- **Make my 2026 recap**: one picture of your year, ready to share.
 - **Customize report**: choose tools, metrics, theme, title, handle and file name, and enter numbers for tools it could not read.
 - **View details**: token types and every model with its exact ID, for each tool.
 
 To skip the menu, run `npx stackpulse --yes`. Add `--open` to open the report, or `--details` to print the details too.
+
+## Your year in one picture
+
+```bash
+npx stackpulse --recap
+```
+
+<p align="center">
+  <img src="assets/recap-dark.png" alt="A StackPulse recap with demo data: My 2026 in AI coding, with tokens, sessions, active days, longest streak, estimated cost, top tools, top models and a cell for every day of the year." width="440" />
+</p>
+
+It counts this year only and saves `stackpulse-2026.html`. Open it and press **Save image** to get the picture, or **Hide cost** first if you want to keep that to yourself. For another year, add it: `--recap 2025`. `--theme` and `--username` work here too.
 
 ## The report
 
@@ -72,6 +85,7 @@ One standalone HTML file with totals, each tool's share, a row per tool and mode
 - Shows recorded cost, or an API list-price estimate, when a price is known. An unknown cost stays unavailable. It is not shown as $0.
 - Draws an activity heatmap for each tool.
 - Writes one HTML report you can keep or share.
+- Makes a yearly recap picture to share.
 - Includes seven report themes.
 - Runs locally. No account.
 
@@ -148,7 +162,8 @@ tools:
 | `--theme <name>` | `dark`, `light`, `cosmic`, `forge`, `arctic`, `verdant`, or `neon` |
 | `--title <text>` | Report title |
 | `--timeframe <text>` | Label such as `All time` |
-| `--username <handle>` | Handle shown on the report |
+| `--username <handle>` | Handle shown on the report or recap |
+| `--recap [year]` | Make a picture of one year to share. Default: this year |
 | `-y, --yes` | Write the default report without prompts |
 | `--open` | Open the report in your default browser when it is written |
 | `--details` | Also print token types, models, and detection results after the scan |

@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.5.0 — 2026-12-25
+
+### Your year in one picture
+- `npx stackpulse --recap` makes a picture of your 2026: tokens, sessions, active days, longest streak,
+  top tools and models, and every day of the year. Only that year is counted. It is in the menu too.
+- Open the file and press **Save image** to share it. **Hide cost** takes the cost off the picture.
+
+### New models
+- Prices for the newest models, including GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.2 Sol, Claude Opus 5.6,
+  Sonnet 5.6 and Fable 5.2, and Gemini 4 Carbon, Neon and Hydrogen. They used to show “no price”.
+- Easy-to-read names for these models, for Gemini and for Kimi.
+
+### Corrected numbers
+Your totals may change a little after updating:
+- GPT-5.6 Sol was priced too low. It now uses OpenAI’s published price.
+- Qwen Code counted some tokens twice. It no longer does.
+- Claude Code logs that another program had re-saved were skipped. They are now counted.
+- A Codex session that continues a deleted session is now counted, with a note that part of it may be
+  counted twice.
+- A Codex model name with no published price now shows “no price” instead of a guess.
+
+### Report
+- The default label now says “All time”, because the report counts every year it finds.
+
 ## 3.4.0 — 2026-11-04
 
 A new terminal experience, a clearer report, and two Codex accuracy fixes. Config files and existing

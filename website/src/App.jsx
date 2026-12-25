@@ -1,4 +1,4 @@
-import { FinalCTA, Features, Footer, Header, Hero, Story, Themes, Tools } from './components/sections.jsx';
+import { FinalCTA, Features, Footer, Header, Hero, Recap, Story, Themes, Tools } from './components/sections.jsx';
 import { useReveal, useSiteTheme } from './components/ui.jsx';
 
 export default function App() {
@@ -11,6 +11,7 @@ export default function App() {
       <main id="main">
         <Hero />
         <Story />
+        <Recap />
         <Features />
         <Tools />
         <Themes />

@@ -205,6 +205,13 @@ code, kbd, pre { font-family: var(--font-mono); }
 
 /* ─── 2. Product story ───────────────────────────────────────────────────── */
 .story__num { font: 600 13px/1.6 var(--font-mono); color: var(--accent-ink); }
+.recap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 40px clamp(40px, 7vw, 110px); align-items: center; }
+.recap__copy { border-top: 1px solid var(--border); padding-top: 28px; display: grid; gap: 18px; justify-items: start; }
+.recap__copy h2 { font-size: var(--fs-h2); margin-top: 4px; }
+.recap__copy p:not(.kicker) { font-size: var(--fs-lede); max-width: 30em; }
+.recap__copy .command { width: 100%; max-width: 430px; margin-top: 10px; }
+.recap__shot img { border-radius: var(--r-lg); border: 1px solid var(--border); box-shadow: var(--shadow-xl); }
+
 .story-list { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 28px; }
 .story-list__item { display: grid; align-content: start; gap: 8px; padding-top: 18px; border-top: 2px solid var(--border); }
 .story-list__item strong { color: var(--heading); font-size: 18px; font-weight: 620; letter-spacing: -0.015em; line-height: 1.3; }
@@ -452,6 +459,8 @@ code, kbd, pre { font-family: var(--font-mono); }
 }
 @media (max-width: 900px) {
   .split-head { grid-template-columns: minmax(0, 1fr); }
+  .recap { grid-template-columns: minmax(0, 1fr); }
+  .recap__shot { max-width: 460px; }
   .hero { padding-bottom: 8px; }
   .hero__inner { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .hero__copy { max-width: 640px; }
