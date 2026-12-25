@@ -1,8 +1,8 @@
 import { escapeHtml, safeColor } from './src/utils/html.js';
 import { localDate } from './src/utils/dates.js';
-import { TOKEN_PARTS } from './src/cli/card.js';
+import { AI_TOOLS, TOKEN_PARTS } from './src/cli/card.js';
 import { LOGO_DATA_URI } from './src/utils/brand.js';
-import { themeStyle } from './src/reporting/themes.js';
+import { FONT, themeStyle } from './src/reporting/themes.js';
 
 export function generateHTML(input) {
   // Everything below interpolates these escaped copies; raw values are only
@@ -18,11 +18,9 @@ export function generateHTML(input) {
     ...tool,
     key:   String(tool.key ?? ''),
     name:  escapeHtml(tool.name),
-    icon:  escapeHtml(tool.icon || '◆'),
-    color: safeColor(tool.color),
     metrics: { ...(tool.metrics || {}) },
   }));
-  const metrics = (input.metrics || []).map(m => ({ ...m, label: escapeHtml(m.label), icon: escapeHtml(m.icon) }));
+  const metrics = (input.metrics || []).map(m => ({ ...m, label: escapeHtml(m.label) }));
 
   const t = themeStyle(theme);
 
@@ -54,10 +52,6 @@ export function generateHTML(input) {
     return Number(val).toLocaleString();
   }
 
-  function fmtStatStrip(val, metric) {
-    return fmtVal(val, metric);
-  }
-
   const isKnown = v => v != null && Number.isFinite(Number(v));
   // Any included source only partly read makes every total a lower bound.
   const incomplete = tools.filter(tool => !tool.isModelRow && tool.coverage?.status === 'partial');
@@ -68,14 +62,22 @@ export function generateHTML(input) {
   // A total sums only tools that report the metric; coverage records how many did.
   const topLevel = tools.filter(t2 => !t2.isModelRow);
   const totals   = {};
-  const maxVals  = {};
   const coverage = {};
   metrics.forEach(m => {
     const known = topLevel.filter(tool => isKnown(tool.metrics[m.key]));
     coverage[m.key] = { known: known.length, of: topLevel.length };
     totals[m.key]  = known.length ? known.reduce((s, tool) => s + Number(tool.metrics[m.key]), 0) : null;
-    maxVals[m.key] = Math.max(...tools.map(tool => Number(tool.metrics[m.key]) || 0), 1);
   });
+
+  // Each tool takes the next shade of the theme, most used first. A colour set in a config file wins.
+  const usage = tool => ['tokens_used', 'sessions'].map(k => Number(tool.metrics[k]) || 0);
+  const toolColor = {};
+  [...topLevel].sort((a, b) => usage(b)[0] - usage(a)[0] || usage(b)[1] - usage(a)[1]).forEach((tool, i) => {
+    const builtIn = AI_TOOLS.find(x => x.key === tool.key)?.color;
+    toolColor[tool.key] = tool.color && tool.color !== builtIn ? safeColor(tool.color) : t.tools[i % t.tools.length];
+  });
+  const colorOf = key => toolColor[key] || t.tools[0];
+  const dot = key => '<span class="dot" style="background:' + colorOf(key) + '"></span>';
 
   const costInfos = topLevel.map(tool => tool.costInfo).filter(Boolean);
   const costEstimated = costInfos.some(c => c.kind === 'estimated' || c.kind === 'mixed');
@@ -95,8 +97,8 @@ export function generateHTML(input) {
     + (metric.key === 'cost_usd' && val != null && !tool.isModelRow && tierTools.includes(tool) ? '<sup class="s-flag" title="Depends on an unrecorded service tier \u2014 see note below">\u2021</sup>' : '');
 
   // ── Header summary ─────────────────────────────────────────────────────────
-  // The stat strip already shows sessions, tokens and cost. The visible subtitle
-  // only adds something the strip does not: an incomplete-data warning, or a
+  // The big figures already show sessions, tokens and cost. The line under the title
+  // only adds something they do not: an incomplete-data warning, or a
   // tool/metric count when those totals are absent. Share text and social meta
   // still carry the numbers.
   const hdrParts = [];
@@ -107,71 +109,37 @@ export function generateHTML(input) {
   const shareParts = hdrParts.length ? hdrParts.slice() : [fallbackSummary];
   if (incomplete.length) shareParts.push('incomplete data');
   const shareSummary = shareParts.join(' \u00b7 ');
-  const hdrSub = incomplete.length ? 'incomplete data' : (hdrParts.length ? '' : fallbackSummary);
+  const hdrSub = [timeframe, incomplete.length ? 'incomplete data' : (hdrParts.length ? '' : fallbackSummary)].filter(Boolean).join(' \u00b7 ');
 
   // ── Table rows ─────────────────────────────────────────────────────────────
+  // Tokens and cost get a bar, scaled to the largest row that has one. A tool split
+  // into models shows its total; the bars are on the models.
+  const barMax = {};
+  for (const k of ['tokens_used', 'cost_usd']) barMax[k] = Math.max(...tools.filter(tool => !tool.isParentHeader).map(tool => Number(tool.metrics[k]) || 0), 0);
+  // Room beside each cost for its marks and source, so the amounts stay in one column.
+  const costNotes = topLevel.some(tool => isKnown(tool.metrics.cost_usd) && (KIND[tool.costInfo?.kind] || isPartialCost(tool.costInfo) || tierTools.includes(tool)));
+  const cell = (tool, metric) => {
+    const val = tool.metrics[metric.key] ?? null;
+    const isCost = metric.key === 'cost_usd';
+    // Models carry only tokens and cost; an empty cell says less than a row of dashes.
+    if (tool.isModelRow && val == null && !(metric.key in barMax)) return '<td></td>';
+    const bar = val > 0 && barMax[metric.key] > 0 && !tool.isParentHeader
+      ? '<span class="bar-track"><span class="bar-fill" style="width:' + Math.min(val / barMax[metric.key] * 100, 100).toFixed(1) + '%;background:' + colorOf(tool.key) + '"></span></span>' : '';
+    return '<td><div class="bar-wrap">' + bar
+      + '<span class="bar-val"' + (isKnown(val) ? '' : ' title="Not available from this tool&#39;s local data"') + '>' + fmtVal(val, metric) + '</span>'
+      + (isCost && costNotes ? '<span class="c-side">' + costMark(tool, metric, val) + (tool.isModelRow ? '' : costKind(tool, metric, val)) + '</span>' : '')
+      + '</div></td>';
+  };
   let toolRows = '';
-  let rowIdx = 0;
   for (const tool of tools) {
-    if (tool.isParentHeader) {
-      const parentCells = metrics.map(metric => {
-        const val = tool.metrics[metric.key] ?? null;
-        if (metric.key === 'sessions' && val > 0) {
-          return '<td class="metric-cell"><span class="ph-sessions">' + Number(val).toLocaleString() + (val === 1 ? ' session' : ' sessions') + '</span></td>';
-        }
-        if ((metric.key === 'tokens_used' || metric.key === 'cost_usd') && val > 0) {
-          return '<td class="metric-cell"><span class="ph-agg" style="color:' + tool.color + '">' + fmtVal(val, metric) + ' total</span>' + costMark(tool, metric, val) + costKind(tool, metric, val) + '</td>';
-        }
-        return '<td class="metric-cell"></td>';
-      }).join('');
-      toolRows += '<tr class="parent-hdr-row">'
-        + '<td class="parent-hdr-cell">'
-        + '<span class="ph-icon" style="color:' + tool.color + '">' + tool.icon + '</span>'
-        + '<span class="ph-name" style="color:' + tool.color + '">' + tool.name + '</span>' + incompleteMark(tool)
-        + '</td>' + parentCells + '</tr>';
-
-    } else if (tool.isModelRow) {
-      const branch = tool.isLast ? '\u2570' : '\u251c';
-      const cells = metrics.map(metric => {
-        const val = tool.metrics[metric.key] ?? null;
-        const pct = Math.min((val / maxVals[metric.key]) * 100, 100);
-        // The value sits beside a slim bar, never on it: tool-coloured text on a
-        // tool-coloured bar is unreadable.
-        return '<td class="metric-cell"><div class="bar-wrap">'
-          + '<span class="bar-track"' + (val > 0 ? ' style="color:' + tool.color + '"' : '') + '>'
-          + '<span class="bar-fill" style="width:' + (val > 0 ? Math.max(pct,4) : 0) + '%;background:' + tool.color + ';opacity:' + (val > 0 ? 0.65 : 0) + '"></span></span>'
-          + '<span class="bar-val"' + (isKnown(val) ? '' : ' title="Not available from this tool&#39;s local data"') + ' style="color:' + (val > 0 ? tool.color : t.textDim) + '">' + fmtVal(val, metric) + costMark(tool, metric, val) + '</span>'
-          + '</div></td>';
-      }).join('');
-      toolRows += '<tr class="tool-row model-row" style="animation-delay:' + (rowIdx*40) + 'ms">'
-        + '<td class="name-cell model-name-cell">'
-        + '<span class="model-branch" style="color:' + tool.color + '44">' + branch + '\u2500</span>'
-        + '<span class="model-label"><span class="model-name">' + tool.name + '</span>'
+    const cells = metrics.map(m => cell(tool, m)).join('');
+    if (tool.isModelRow) {
+      toolRows += '<tr class="model-row"><td><span class="model-label"><span class="model-name">' + tool.name + '</span>'
         // The exact model ID, when the display name is a friendlier label for it
         + (tool.modelId && escapeHtml(tool.modelId) !== tool.name ? '<span class="model-id">' + escapeHtml(tool.modelId) + '</span>' : '')
-        + '</span>'
-        + '</td>' + cells + '</tr>';
-      rowIdx++;
-
+        + '</span></td>' + cells + '</tr>';
     } else {
-      const cells = metrics.map(metric => {
-        const val = tool.metrics[metric.key] ?? null;
-        const pct = Math.min((val / maxVals[metric.key]) * 100, 100);
-        // The value sits beside a slim bar, never on it: tool-coloured text on a
-        // tool-coloured bar is unreadable.
-        return '<td class="metric-cell"><div class="bar-wrap">'
-          + '<span class="bar-track"' + (val > 0 ? ' style="color:' + tool.color + '"' : '') + '>'
-          + '<span class="bar-fill" style="width:' + (val > 0 ? Math.max(pct,4) : 0) + '%;background:' + tool.color + ';opacity:' + (val > 0 ? 0.75 : 0) + '"></span></span>'
-          + '<span class="bar-val"' + (isKnown(val) ? '' : ' title="Not available from this tool&#39;s local data"') + ' style="color:' + (val > 0 ? tool.color : t.textDim) + '">' + fmtVal(val, metric) + costMark(tool, metric, val) + '</span>'
-          + costKind(tool, metric, val)
-          + '</div></td>';
-      }).join('');
-      toolRows += '<tr class="tool-row" style="animation-delay:' + (rowIdx*55) + 'ms">'
-        + '<td class="name-cell">'
-        + '<span class="t-icon" style="color:' + tool.color + '">' + tool.icon + '</span>'
-        + '<span class="t-name">' + tool.name + '</span>' + incompleteMark(tool)
-        + '</td>' + cells + '</tr>';
-      rowIdx++;
+      toolRows += '<tr class="tool-row"><td><span class="t-cell">' + dot(tool.key) + '<span class="t-name">' + tool.name + '</span>' + incompleteMark(tool) + '</span></td>' + cells + '</tr>';
     }
   }
 
@@ -187,17 +155,17 @@ export function generateHTML(input) {
   let tokenHtml = '';
   const comp = input.tokenComposition;
   if (comp && comp.totals && comp.totals.total > 0) {
-    const shades = { cacheRead: [t.accent, 1], cacheWrite: [t.accent, 0.5], output: [t.text, 0.8], input: [t.textMuted, 0.75], other: [t.borderAccent, 1] };
+    const shades = { cacheRead: t.tools[0], cacheWrite: t.tools[1], output: t.tools[4], input: t.tools[3], other: t.borderAccent };
     const parts = TOKEN_PARTS.filter(p => comp.totals[p.key] > 0);
     const pct = (v) => { const x = (v / comp.totals.total) * 100; return (x > 0 && x < 0.1 ? '<0.1' : x.toFixed(1)) + '%'; };
-    const swatch = (k) => 'background:' + shades[k][0] + ';opacity:' + shades[k][1];
+    const swatch = (k) => 'background:' + shades[k];
     const bar = parts.map(p => '<span class="tok-seg" style="width:' + ((comp.totals[p.key] / comp.totals.total) * 100) + '%;' + swatch(p.key) + '"></span>').join('');
     const legend = parts.map(p => '<li><span class="tok-sw" style="' + swatch(p.key) + '"></span><span class="tok-lbl">' + p.label + '</span>'
       + '<span class="tok-val">' + fmtTokens(comp.totals[p.key]) + '</span><span class="tok-pct">' + pct(comp.totals[p.key]).replace('<', '&lt;') + '</span></li>').join('');
     const perTool = comp.tools.length > 1
       ? '<div class="tok-tbl-wrap" tabindex="0" role="region" aria-label="Token composition by tool"><table class="tok-tbl"><thead><tr><th scope="col">Tool</th>'
         + parts.map(p => '<th scope="col">' + p.label + '</th>').join('') + '<th scope="col">Total</th></tr></thead><tbody>'
-        + comp.tools.map(tt => '<tr><th scope="row"><span style="color:' + safeColor(tt.color) + '">' + escapeHtml(tt.name) + '</span></th>'
+        + comp.tools.map(tt => '<tr><th scope="row"><span class="t-cell">' + dot(tt.key) + escapeHtml(tt.name) + '</span></th>'
           + parts.map(p => '<td>' + (tt[p.key] > 0 ? fmtTokens(tt[p.key]) : '\u2014') + '</td>').join('')
           + '<td class="tok-tot">' + fmtTokens(tt.total) + '</td></tr>').join('')
         + '</tbody></table></div>'
@@ -207,8 +175,8 @@ export function generateHTML(input) {
     if (comp.totals.other > 0) notes.push('Other: tokens a tool counts in its total but does not split by type.');
     if (comp.uncovered > 0) notes.push(comp.uncovered + (comp.uncovered === 1 ? ' tool reports' : ' tools report') + ' a token total without a breakdown by type and ' + (comp.uncovered === 1 ? 'is' : 'are') + ' not included here.');
     tokenHtml = ''
-      + '<section class="tok-section" aria-labelledby="tok-title">'
-      + '<div class="tok-head"><h2 class="tok-title" id="tok-title">Token composition</h2><span class="tok-total">' + fmtTokens(comp.totals.total) + ' tokens'
+      + '<section class="panel tok-section" aria-labelledby="tok-title">'
+      + '<div class="panel-head"><h2 class="label" id="tok-title">Token composition</h2><span class="tok-total">' + fmtTokens(comp.totals.total) + ' tokens'
       + (comp.tools.length > 1 ? ' \u00b7 ' + comp.tools.length + ' tools' : ' \u00b7 ' + escapeHtml(comp.tools[0].name)) + '</span></div>'
       + '<div class="tok-bar" role="img" aria-label="' + parts.map(p => p.label + ' ' + pct(comp.totals[p.key]).replace('<', 'under ')).join(', ') + '">' + bar + '</div>'
       + '<ul class="tok-legend">' + legend + '</ul>'
@@ -260,7 +228,7 @@ export function generateHTML(input) {
     for (const tool of tools) {
       if (tool.isModelRow) continue;
       const dm = toolDailyMap.get(tool.key);
-      if (dm && dm.size > 0) hmTools.push({ key: tool.key, name: tool.name, icon: tool.icon, color: tool.color, dm });
+      if (dm && dm.size > 0) hmTools.push({ key: tool.key, name: tool.name, dm });
     }
 
     // If no per-tool matches found, use _unkeyed merged data as a single row
@@ -275,7 +243,7 @@ export function generateHTML(input) {
         }
       }
       if (merged.size > 0) {
-        hmTools.push({ key: '_merged', name: 'Activity', icon: '◈', color: t.accent, dm: merged });
+        hmTools.push({ key: '_merged', name: 'All tools', dm: merged });
       }
     }
 
@@ -298,87 +266,59 @@ export function generateHTML(input) {
           prevMonth = d.getMonth();
         }
       }
-      let monthRow = '';
-      for (const { col, month } of monthLabels) {
-        monthRow += '<span class="hm-month" style="grid-column-start:' + (col+1) + '">' + month + '</span>';
-      }
 
-      // Build one row of cells per tool
-      let toolRowsHtml = '';
+      // One grid per tool. Each grid is an SVG, so it scales with the card and prints sharp.
+      const PITCH = 14, CELL = 11, GRID_W = 53 * PITCH - (PITCH - CELL);
       const activeDates = new Set();   // distinct dates: a day used in two tools is one active day
-
-      for (const ht of hmTools) {
-        let maxVal = 0;
-        for (const v of ht.dm.values()) { if (v > maxVal) maxVal = v; }
-        if (maxVal === 0) maxVal = 1;
-
-        let cells = '';
+      const plural = (n, one) => n.toLocaleString('en-US') + ' ' + one + (n === 1 ? '' : 's');
+      const grids = hmTools.map((ht, i) => {
+        const shade = dayShade([...ht.dm.values()]);
+        const top = i === 0 ? 20 : 0;   // month names, once, above the first grid
+        let cells = i === 0 ? monthLabels.filter((m, j) => !(monthLabels[j + 1]?.col - m.col < 3)).map(({ col, month }) => '<text x="' + col * PITCH + '" y="11" font-size="11" font-weight="500" fill="' + t.textMuted + '">' + month + '</text>').join('') : '';
+        let active = 0;
         for (let col = 0; col < 53; col++) {
           for (let row = 0; row < 7; row++) {
             const d = new Date(startDate);
             d.setDate(startDate.getDate() + col * 7 + row);
-            if (d > today) { cells += '<div class="hm-cell hm-empty"></div>'; continue; }
+            if (d > today) continue;
             const dateStr = localDate(d);
             const val = ht.dm.get(dateStr) || 0;
-            if (val > 0) activeDates.add(dateStr);
-            const intensity = val === 0 ? 0 : Math.min(Math.ceil((val / maxVal) * 4), 4);
-            const opacity = [0, 0.25, 0.45, 0.7, 1][intensity];
-            const bg = val === 0 ? t.border : ht.color;
-            cells += '<div class="hm-cell" style="background:' + bg + ';opacity:' + (val === 0 ? 1 : opacity) + '" title="' + dateStr + ': ' + val + ' sessions"></div>';
+            if (val > 0) { activeDates.add(dateStr); active++; }
+            cells += '<rect class="hm-cell" x="' + col * PITCH + '" y="' + (top + row * PITCH) + '" width="' + CELL + '" height="' + CELL + '" rx="2.6" fill="' + (val > 0 ? t.days[shade(val)] : t.border) + '">'
+              + '<title>' + dateStr + ': ' + (val > 0 ? plural(val, 'session') : 'no sessions') + '</title></rect>';
           }
         }
+        return '<div class="hm-tool"><div class="hm-tool-head"><span class="hm-tool-name">' + ht.name + '</span><span class="hm-tool-days">' + plural(active, 'day') + '</span></div>'
+          + '<svg class="hm-grid" font-family="' + SVG_FONT + '" viewBox="0 0 ' + GRID_W + ' ' + (top + 7 * PITCH - (PITCH - CELL)) + '" aria-hidden="true">' + cells + '</svg></div>';
+      }).join('');
 
-        toolRowsHtml += ''
-          + '<div class="hm-tool-row">'
-          + '  <div class="hm-tool-label">'
-          + '    <span class="hm-tool-icon" style="color:' + ht.color + '">' + ht.icon + '</span>'
-          + '    <span class="hm-tool-name" style="color:' + ht.color + '">' + ht.name + '</span>'
-          + '  </div>'
-          + '  <div class="hm-grid">' + cells + '</div>'
-          + '</div>';
-      }
-
-      const totalActiveDays = activeDates.size;
+      const activeText = plural(activeDates.size, 'active day');
       heatmapHtml = ''
-        + '<div class="heatmap-section" tabindex="0" role="img" aria-label="Daily activity over the last year: ' + totalActiveDays + (totalActiveDays === 1 ? ' active day' : ' active days') + ' across ' + hmTools.map(h => h.name).join(', ') + '">'
-        + '  <div class="hm-header">'
-        + '    <span class="hm-title">Activity</span>'
-        + '    <span class="hm-summary">' + totalActiveDays + (totalActiveDays === 1 ? ' active day' : ' active days') + '</span>'   // per-day session counts are not available for every tool, so no session total here (the card header has the real one)
-        + '  </div>'
-        + '  <div class="hm-wrap">'
-        + '    <div class="hm-months-row"><div class="hm-tool-label-spacer"></div><div class="hm-months">' + monthRow + '</div></div>'
-        + toolRowsHtml
-        + '  </div>'
-        + '  <div class="hm-legend">'
-        + '    <span class="hm-leg-lbl">Less</span>'
-        + '    <div class="hm-cell" style="background:' + t.border + '"></div>'
-        + '    <div class="hm-cell" style="background:' + t.textDim + ';opacity:.5"></div>'
-        + '    <div class="hm-cell" style="background:' + t.textDim + ';opacity:.8"></div>'
-        + '    <span class="hm-leg-lbl">More</span>'
-        + '    <span class="hm-leg-sep"></span>'
-        + hmTools.map(ht =>
-            '<span class="hm-leg-tool">'
-            + '<div class="hm-cell" style="background:' + ht.color + '"></div>'
-            + '<span class="hm-leg-lbl">' + ht.name + '</span>'
-            + '</span>'
-          ).join('')
-        + '  </div>'
-        + '</div>';
+        + '<section class="panel heatmap-section" tabindex="0" role="img" aria-label="Daily activity over the last year: ' + activeText + ' across ' + hmTools.map(h => h.name).join(', ') + '">'
+        + '<div class="hm-wrap"><div class="panel-head"><h2 class="label">Activity</h2>'
+        + '<span class="hm-summary">' + activeText + '</span>'   // per-day session counts are not available for every tool, so no session total here (the big figures have the real one)
+        + '</div>' + grids
+        + '<div class="hm-legend"><span>Less</span>' + [t.border, ...t.days].map(c => '<span class="hm-key" style="background:' + c + '"></span>').join('') + '<span>More</span></div>'
+        + '</div></section>';
     }
   }
 
-  // ── Stat strip ─────────────────────────────────────────────────────────────
-  const statCards = metrics.map(m =>
-    '<div class="stat">'
-    + '<div class="s-icon">' + m.icon + '</div>'
-    + '<div class="s-val">' + fmtStatStrip(totals[m.key], m) + (m.key === 'cost_usd' && costPartial && totals[m.key] != null ? '<sup class="s-flag">*</sup>' : '')
+  // ── Big figures: one large number, then a tile for each other metric ───────
+  const totalMarks = m => (m.key === 'cost_usd' && costPartial && totals[m.key] != null ? '<sup class="s-flag">*</sup>' : '')
     + (m.key === 'cost_usd' && tierTools.length && totals[m.key] != null ? '<sup class="s-flag" title="Depends on an unrecorded service tier \u2014 see note below">\u2021</sup>' : '')
-    + (incomplete.length ? '<sup class="s-flag" title="Includes incomplete sources \u2014 see note below">\u2020</sup>' : '') + '</div>'
-    + '<div class="s-lbl">' + m.label + (m.key === 'cost_usd' && costEstimated ? ' (est.)' : '') + '</div>'
-    + (coverage[m.key].known < coverage[m.key].of
-        ? '<div class="s-cov">' + coverage[m.key].known + ' of ' + coverage[m.key].of + ' tools</div>' : '')
-    + '</div>'
-  ).join('');
+    + (incomplete.length ? '<sup class="s-flag" title="Includes incomplete sources \u2014 see note below">\u2020</sup>' : '');
+  const PLAIN_LABEL = { sessions: totals.sessions === 1 ? 'session' : 'sessions', tokens_used: 'tokens used', cost_usd: costEstimated ? 'estimated cost' : 'cost', commits: 'AI commits' };
+  const figure = (m, cls, suffix = '') => '<div class="' + cls + '">'
+    + '<div class="s-val">' + fmtVal(totals[m.key], m) + totalMarks(m) + '</div>'
+    + '<div class="s-lbl">' + (PLAIN_LABEL[m.key] || m.label.toLowerCase()) + suffix
+    + (coverage[m.key].known < coverage[m.key].of ? '<span class="s-cov">' + coverage[m.key].known + ' of ' + coverage[m.key].of + ' tools</span>' : '')
+    + '</div></div>';
+  const lead = metrics.find(m => m.key === 'tokens_used' && totals[m.key] > 0) || metrics.find(m => totals[m.key] > 0) || metrics[0];
+  const heroHtml = lead ? figure(lead, 'hero', lead.key === 'cost_usd' ? '' : ' with AI coding tools') : '';
+  const tiles = metrics.filter(m => m !== lead).map(m => figure(m, 'tile'));
+  tiles.splice(1, 0, '<div class="tile"><div class="s-num">' + topLevel.length + '</div><div class="s-lbl">' + (topLevel.length === 1 ? 'tool used' : 'tools used') + '</div></div>');
+  const perRow = tiles.length <= 4 ? tiles.length : tiles.length === 7 || tiles.length === 8 ? 4 : 3;
+  const tilesHtml = '<div class="tiles" style="--n:' + perRow + '">' + tiles.join('') + '</div>';
 
   // ── Donut — auto-pick the most visually useful metric ───────────────────
   // Pick the metric where no single tool dominates >85%, preferring tokens > cost > sessions
@@ -405,11 +345,11 @@ export function generateHTML(input) {
   let donutLegend = '';
   const legendRows = topLevel.filter(tool => (tool.metrics[primary ? primary.key : ''] || 0) > 0).slice(0, 8);
 
-  for (const tool of topLevel) {
+  for (const tool of [...topLevel].sort((a, b) => (b.metrics[primary?.key] || 0) - (a.metrics[primary?.key] || 0))) {
     const val = tool.metrics[primary ? primary.key : ''] || 0;
     if (val === 0) continue;
     const angle = (val / dTotal) * 360;
-    const cx = 70, cy = 70, ro = 56, ri = 38;
+    const cx = 70, cy = 70, ro = 68, ri = 47;
     const a1 = (cumAngle - 90) * Math.PI / 180;
     const a2 = (cumAngle + angle - 90) * Math.PI / 180;
     const lg = angle > 180 ? 1 : 0;
@@ -418,18 +358,26 @@ export function generateHTML(input) {
       + ' L ' + (cx+ri*Math.cos(a2)) + ' ' + (cy+ri*Math.sin(a2))
       + ' A ' + ri + ' ' + ri + ' 0 ' + lg + ' 0 ' + (cx+ri*Math.cos(a1)) + ' ' + (cy+ri*Math.sin(a1))
       + ' Z';
-    donutSegs += '<path d="' + d + '" fill="' + tool.color + '" opacity="0.9"/>';
+    donutSegs += '<path d="' + d + '" fill="' + colorOf(tool.key) + '" stroke="' + t.surfaceAlt + '" stroke-width="1.5"/>';
     cumAngle += angle;
   }
 
-  for (const tool of legendRows) {
-    const pct = Math.round((tool.metrics[primary ? primary.key : ''] || 0) / dTotal * 100);
-    donutLegend += '<div class="leg-item">'
-      + '<span class="leg-dot" style="background:' + tool.color + '"></span>'
-      + '<span class="leg-name">' + tool.name + '</span>'
-      + '<span class="leg-pct" style="color:' + tool.color + '">' + pct + '%</span>'
-      + '</div>';
+  // Under half a percent is still some usage: never "0%".
+  const share = tool => { const x = (tool.metrics[primary ? primary.key : ''] || 0) / dTotal * 100; return x > 0 && x < 0.5 ? '&lt;1%' : Math.round(x) + '%'; };
+  for (const tool of [...legendRows].sort((a, b) => b.metrics[primary.key] - a.metrics[primary.key])) {
+    donutLegend += '<div class="leg-item">' + dot(tool.key) + '<span class="leg-name">' + tool.name + '</span><span class="leg-pct">' + share(tool) + '</span></div>';
   }
+  const fullCircle = legendRows.length === 1
+    ? '<circle cx="70" cy="70" r="57.5" fill="none" stroke="' + colorOf(legendRows[0].key) + '" stroke-width="21"/>' : '';
+
+  // ── Top models, across tools ───────────────────────────────────────────────
+  const modelTotals = new Map();
+  for (const m of input.topModels || []) modelTotals.set(m.name, m.tokens);
+  const topModels = [...modelTotals].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const modelsHtml = topModels.length > 1
+    ? '<section class="panel"><div class="panel-head"><h2 class="label">Top models</h2></div>' + topModels.map(([name, n]) =>
+        '<div class="m-row"><div class="m-line"><span class="m-name">' + escapeHtml(name) + '</span><span class="m-val">' + fmtTokens(n) + '</span></div>'
+        + '<span class="m-track"><span style="width:' + (n / topModels[0][1] * 100).toFixed(1) + '%"></span></span></div>').join('') + '</section>' : '';
 
   // ── Share URL ──────────────────────────────────────────────────────────────
   const shareToolLines = rawTools.filter(t2 => !t2.isModelRow).slice(0, 5).map(tool => {
@@ -480,7 +428,9 @@ export function generateHTML(input) {
   const footnoteHtml = footnotes.length && (incomplete.length || metrics.some(m => m.key === 'cost_usd'))
     ? '  <div class="notes">' + footnotes.map(f => '<div>' + f + '</div>').join('') + '</div>\n' : '';
 
-  const colHeaders = metrics.map(m => '<th scope="col">' + m.icon + ' ' + m.label + '</th>').join('');
+  const colHeaders = metrics.map(m => '<th scope="col"' + (m.key === 'cost_usd' && costNotes ? ' class="cost-h"' : '') + '>' + m.label + '</th>').join('');
+
+  const css = reportCss(t);
 
   // ── HTML output (plain string concat — NO nested template literals) ────────
   return '<!DOCTYPE html>\n'
@@ -495,159 +445,29 @@ export function generateHTML(input) {
   + '<meta name="twitter:title" content="' + title + '"/>\n'
   + '<meta name="twitter:description" content="' + shareSummary + '"/>\n'
   + '<link rel="icon" type="image/png" href="' + LOGO_DATA_URI + '"/>\n'
-  + '<link rel="preconnect" href="https://fonts.googleapis.com"/>\n'
-  + '<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>\n'
   + '<style>\n'
-  + '*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}\n'
-  + 'body{background:' + t.bg + ';color:' + t.text + ';font-family:' + t.font + ';min-height:100vh;display:flex;align-items:center;justify-content:center;padding:48px 20px}\n'
-  + '.card{width:900px;max-width:100%;background:' + t.surface + ';border:1px solid ' + t.border + ';border-radius:20px;box-shadow:0 32px 80px rgba(0,0,0,.55);position:relative}\n'
-  + '.card::before{content:"";position:absolute;inset:0;background:' + t.glow + ';pointer-events:none;z-index:0}\n'
-  + '.card>*{position:relative;z-index:1}\n'
-  + '.hdr{padding:28px 36px 24px;border-bottom:1px solid ' + t.border + ';background:' + t.surfaceAlt + ';display:flex;align-items:flex-start;justify-content:space-between;gap:20px;border-radius:20px 20px 0 0}\n'
-  + '.hdr-title{font-family:' + t.displayFont + ';font-size:26px;font-weight:700;letter-spacing:-.5px;color:' + t.text + ';line-height:1.2}\n'
-  + '.hdr-sub{font-size:12px;color:' + t.textMuted + ';margin-top:7px;letter-spacing:.03em}\n'
-  + '.hdr-right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}\n'
-  + '.badge{display:inline-block;font-size:11px;color:' + t.textMuted + ';border:1px solid ' + t.border + ';border-radius:6px;padding:4px 12px;letter-spacing:.04em;white-space:nowrap}\n'
-  + '.handle{font-size:11.5px;font-weight:600;color:' + t.accent + '}\n'
-  + '.stats{display:flex;border-bottom:1px solid ' + t.border + '}\n'
-  + '.stat{flex:1;padding:18px 20px;border-right:1px solid ' + t.border + '}\n'
-  + '.stat:last-child{border-right:none}\n'
-  + '.s-icon{font-size:13px;color:' + t.accent + ';margin-bottom:5px}\n'
-  + '.s-val{font-family:' + t.displayFont + ';font-size:22px;font-weight:700;color:' + t.text + ';letter-spacing:-.5px;line-height:1}\n'
-  + '.s-lbl{font-size:10px;font-weight:600;color:' + t.textMuted + ';text-transform:uppercase;letter-spacing:.1em;margin-top:5px}\n'
-  + '.body{display:flex;flex-direction:column;min-height:200px}\n'
-  + '.donut-panel{display:flex;align-items:center;gap:32px;padding:22px 32px;border-bottom:1px solid ' + t.border + '}\n'
-  + '.dp-chart{flex:none;display:flex;justify-content:center}\n'
-  + '.dp-copy{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:14px}\n'
-  + '.dp-title{font-size:11px;font-weight:700;color:' + t.accent + ';text-transform:uppercase;letter-spacing:.14em}\n'
-  + '.dp-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;align-content:center}\n'
-  + '.leg-item{display:flex;align-items:center;gap:8px;min-width:0}\n'
-  + '.leg-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}\n'
-  + '.leg-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:500;color:' + t.text + '}\n'
-  + '.leg-pct{font-weight:700;font-size:13.5px;font-variant-numeric:tabular-nums}\n'
-  + '.tbl-panel{flex:1;min-width:0}\n'
-  + 'table{width:100%;border-collapse:collapse}\n'
-  + 'thead tr{border-bottom:2px solid ' + t.border + ';background:' + t.surfaceAlt + '}\n'
-  + 'th{padding:10px 12px;font-size:9.5px;color:' + t.textMuted + ';text-transform:uppercase;letter-spacing:.06em;font-weight:700;text-align:left;white-space:nowrap}\n'
-  + 'th:first-child{padding-left:18px;width:220px}\n'
-  + '.parent-hdr-row{background:' + t.surfaceAlt + '}\n'
-  + '.parent-hdr-cell{padding:8px 18px 5px;display:flex;align-items:center;gap:8px}\n'
-  + '.ph-sessions{font-size:10.5px;font-weight:600;color:' + t.text + ';letter-spacing:.02em;white-space:nowrap}\n'
-  + '.ph-agg{font-size:10px;font-weight:600;letter-spacing:.02em;white-space:nowrap}\n'
-  + '.parent-hdr-row .metric-cell{white-space:nowrap}\n'
-  + '.ph-icon{font-size:12px;flex-shrink:0}\n'
-  + '.ph-name{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.12em}\n'
-  + '.tool-row{border-bottom:1px solid ' + t.border + ';opacity:0;animation:fadeIn .35s ease forwards}\n'
-  + '.tool-row:last-child{border-bottom:none}\n'
-  + '.tool-row:hover{background:' + t.surfaceAlt + '}\n'
-  + '@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}\n'
-  + '@media (prefers-reduced-motion:reduce),print{.tool-row{opacity:1;animation:none}}\n'
-  + '.model-row td:first-child{padding-left:0}\n'
-  + '.model-name-cell{display:flex;align-items:center;padding-left:12px !important}\n'
-  + '.model-branch{font-family:monospace;font-size:11px;flex-shrink:0;letter-spacing:-1px;margin-right:4px}\n'
-  + '.model-name{font-size:10.5px;font-weight:500;color:' + t.text + '}\n'
-  + '.model-label{display:flex;flex-direction:column;min-width:0;line-height:1.3}\n'
-  + '.model-id{font-size:9.5px;color:' + t.textMuted + ';overflow-wrap:anywhere;white-space:normal}\n'
-  + '.model-name-cell{white-space:normal;max-width:260px}\n'
-  + '.c-kind{font-size:9px;font-weight:600;color:' + t.textMuted + ';margin-left:3px;letter-spacing:.02em}\n'
-  + '.tok-section{padding:18px 32px 16px;border-top:1px solid ' + t.border + '}\n'
-  + '.tok-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}\n'
-  + '.tok-title{font-size:11px;font-weight:700;color:' + t.accent + ';text-transform:uppercase;letter-spacing:.14em}\n'
-  + '.tok-total{font-family:' + t.displayFont + ';font-size:15px;font-weight:700;color:' + t.text + '}\n'
-  + '.tok-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:' + t.border + ';gap:2px}\n'
-  + '.tok-seg{display:block;min-width:2px}\n'
-  + '.tok-legend{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 20px;margin-top:12px}\n'
-  + '.tok-legend li{display:flex;align-items:baseline;gap:7px;font-size:12px;min-width:0}\n'
-  + '.tok-sw{width:9px;height:9px;border-radius:2px;flex:none;align-self:center}\n'
-  + '.tok-lbl{color:' + t.text + ';white-space:nowrap}\n'
-  + '.tok-val{font-weight:700;color:' + t.text + ';font-variant-numeric:tabular-nums}\n'
-  + '.tok-pct{color:' + t.textMuted + ';font-size:11px;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}\n'
-  + '.tok-tbl-wrap{overflow-x:auto;margin-top:14px}\n'
-  + '.tok-tbl{font-size:11px;font-variant-numeric:tabular-nums}\n'
-  + '.tok-tbl th,.tok-tbl td{padding:6px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid ' + t.border + '}\n'
-  + '.tok-tbl thead th{font-size:9.5px;color:' + t.textMuted + ';text-transform:uppercase;letter-spacing:.06em;width:auto;padding-left:10px}\n'
-  + '.tok-tbl th:first-child{text-align:left;padding-left:0;width:auto}\n'
-  + '.tok-tbl tbody th{font-weight:600}\n'
-  + '.tok-tbl td{color:' + t.text + '}\n'
-  + '.tok-tbl .tok-tot{font-weight:700}\n'
-  + '.tok-tbl tbody tr:last-child th,.tok-tbl tbody tr:last-child td{border-bottom:none}\n'
-  + '.tok-note{font-size:10.5px;color:' + t.textMuted + ';line-height:1.6;margin-top:10px}\n'
-  + 'td{padding:8px 12px;vertical-align:middle}\n'
-  + 'td:first-child{padding-left:18px}\n'
-  + '.name-cell{display:flex;align-items:center;gap:8px;white-space:nowrap}\n'
-  + '.t-icon{font-size:13px;width:16px;text-align:center;flex-shrink:0}\n'
-  + '.t-name{font-size:12px;font-weight:600;color:' + t.text + '}\n'
-  + '.metric-cell{min-width:80px}\n'
-  + '.bar-wrap{height:22px;display:flex;align-items:center;gap:5px}\n'
-  + '.bar-track{position:relative;flex:none;width:18px;height:6px;border-radius:3px;overflow:hidden}\n'
-  + '.bar-track[style]::before{content:"";position:absolute;inset:0;background:currentColor;opacity:.16}\n'
-  + '.bar-fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;transition:width .5s cubic-bezier(.16,1,.3,1)}\n'
-  + '.bar-val{font-size:11px;font-weight:600;white-space:nowrap}\n'
-  + '.heatmap-section{padding:16px 20px 14px;border-top:1px solid ' + t.border + '}\n'
-  + '.hm-header{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}\n'
-  + '.hm-title{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:' + t.accent + ';font-weight:700}\n'
-  + '.hm-summary{font-size:10px;color:' + t.textMuted + '}\n'
-  + '.hm-wrap{display:flex;flex-direction:column;gap:6px}\n'
-  + '.hm-months-row{display:flex;align-items:flex-end;gap:8px;margin-bottom:2px}\n'
-  + '.hm-tool-label-spacer{width:90px;flex-shrink:0}\n'
-  + '.hm-months{display:grid;grid-template-columns:repeat(53,11px);gap:2px}\n'
-  + '.hm-month{font-size:8.5px;color:' + t.textMuted + ';white-space:nowrap;grid-row:1}\n'
-  + '.hm-tool-row{display:flex;align-items:center;gap:8px}\n'
-  + '.hm-tool-label{width:90px;flex-shrink:0;display:flex;align-items:center;gap:5px;justify-content:flex-end}\n'
-  + '.hm-tool-icon{font-size:10px}\n'
-  + '.hm-tool-name{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n'
-  + '.hm-grid{display:grid;grid-template-rows:repeat(7,10px);grid-auto-flow:column;grid-auto-columns:11px;gap:2px}\n'
-  + '.hm-cell{width:11px;height:10px;border-radius:2px;flex-shrink:0}\n'
-  + '.hm-cell:hover{outline:1px solid ' + t.accent + ';outline-offset:1px;cursor:default;z-index:1;position:relative}\n'
-  + '.hm-empty{background:transparent !important;opacity:0 !important}\n'
-  + '.hm-legend{display:flex;align-items:center;gap:3px;margin-top:6px;justify-content:flex-end;flex-wrap:wrap}\n'
-  + '.hm-leg-lbl{font-size:9px;color:' + t.textMuted + ';margin:0 2px}\n'
-  + '.hm-leg-sep{width:1px;height:10px;background:' + t.border + ';margin:0 6px}\n'
-  + '.hm-leg-tool{display:inline-flex;align-items:center;gap:3px;margin:0 2px}\n'
-  + '.hm-leg-tool .hm-leg-lbl{color:' + t.textMuted + ';font-weight:500}\n'
-  + '.footer{padding:12px 36px;border-top:1px solid ' + t.border + ';background:' + t.surfaceAlt + ';display:flex;align-items:center;justify-content:space-between;border-radius:0 0 20px 20px}\n'
-  + '.s-cov{font-size:9.5px;color:' + t.textMuted + ';margin-top:3px}\n'
-  + '.s-flag{font-size:11px;color:' + t.accent + ';margin-left:2px}\n'
-  + '.notes{padding:10px 36px;border-top:1px solid ' + t.border + ';font-size:10px;color:' + t.textMuted + ';line-height:1.6}\n'
-  + '.ft-l{display:inline-flex;align-items:center;gap:8px;font-size:9.5px;color:' + t.textMuted + ';letter-spacing:.05em}\n'
-  + '.ft-logo{width:16px;height:16px;border-radius:4px;flex:none}\n'
-  + '.ft-actions{display:flex;align-items:center;gap:8px}\n'
-  + '.ft-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:7px;font-size:10px;font-weight:600;letter-spacing:.04em;cursor:pointer;text-decoration:none;border:1px solid ' + t.borderAccent + ';background:' + t.surfaceAlt + ';color:' + t.textMuted + ';font-family:' + t.font + ';transition:all .15s ease;outline:none}\n'
-  + '.ft-btn:hover{border-color:' + t.accent + ';color:' + t.accent + '}\n'
-  + '.tbl-panel:focus-visible,.tok-tbl-wrap:focus-visible,.heatmap-section:focus-visible{outline:2px solid ' + t.accent + ';outline-offset:-2px}\n'
-  + '.ft-btn:focus-visible{outline:2px solid ' + t.accent + ';outline-offset:2px;color:' + t.accent + '}\n'
-  + '@media (max-width:720px){.heatmap-section{overflow-x:auto}.footer{flex-wrap:wrap;gap:10px;padding:12px 16px}.notes{padding:10px 16px}.tok-section{padding:16px}.model-name-cell{max-width:180px}body{padding:16px 10px}.hdr{padding:20px 18px 16px}.stats{flex-wrap:wrap}.stat{flex:1 1 46%;min-width:120px}.donut-panel{flex-direction:column;align-items:flex-start;gap:16px;padding:18px 16px}.dp-legend{grid-template-columns:1fr 1fr;gap:10px 16px}.tbl-panel{overflow-x:auto}.hdr-title{font-size:22px}}\n'
-  + '@media print{body{padding:12px !important}.heatmap-section{zoom:.9}.tok-section,.heatmap-section,.notes,tr{break-inside:avoid}.tbl-panel,.tok-tbl-wrap{overflow:visible !important}body{background:' + t.bg + ' !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ft-actions{display:none !important}.card{box-shadow:none !important;width:100% !important;max-width:none !important}@page{margin:0;size:auto}}\n'
+  + css
   + '</style>\n'
   + '</head>\n'
   + '<body>\n'
   + '<div class="card">\n'
-  + '  <div class="hdr">\n'
-  + '    <div>\n'
-  + '      <div class="hdr-title">' + title + '</div>\n'
-  + (hdrSub ? '      <div class="hdr-sub">' + hdrSub + '</div>\n' : '')
-  + '    </div>\n'
-  + '    <div class="hdr-right">\n'
-  + '      <div class="badge">' + timeframe + '</div>\n'
-  + (username ? '      <div class="handle">@' + username.replace(/^@/,'') + '</div>\n' : '')
-  + '    </div>\n'
+  + '  <div class="brand"><span class="brand-name"><img class="logo" src="' + LOGO_DATA_URI + '" width="34" height="34" alt=""/>StackPulse</span>'
+  + (username ? '<span class="handle">@' + username + '</span>' : '') + '</div>\n'
+  + '  <h1 class="hdr-title">' + title + '</h1>\n'
+  + (hdrSub ? '  <div class="hdr-sub">' + hdrSub + '</div>\n' : '')
+  + '  ' + heroHtml + '\n'
+  + '  ' + tilesHtml + '\n'
+  + '  <div class="pair' + (modelsHtml ? '' : ' one') + '">\n'
+  + '    <section class="panel"><div class="panel-head"><h2 class="label">' + (primary ? primary.label.replace(/ Used$/, '') : 'Usage') + ' by tool</h2></div><div class="donut">\n'
+  + '      <svg viewBox="0 0 140 140" font-family="' + SVG_FONT + '" role="img" aria-label="' + (primary ? primary.label : 'Breakdown') + ' by tool: ' + legendRows.map(tool => tool.name + ' ' + share(tool)).join(', ') + '">\n'
+  + (fullCircle || donutSegs || '<circle cx="70" cy="70" r="57.5" fill="none" stroke="' + t.border + '" stroke-width="21"/>')
+  + '\n        <text x="70" y="77" text-anchor="middle" font-size="19" fill="' + t.text + '" font-weight="700">' + fmtVal(primary ? totals[primary.key] : null, primary) + '</text>\n'
+  + '      </svg>\n'
+  + '      <div class="legend">' + donutLegend + '</div>\n'
+  + '    </div></section>\n'
+  + (modelsHtml ? '    ' + modelsHtml + '\n' : '')
   + '  </div>\n'
-  + '  <div class="stats">' + statCards + '</div>\n'
-  + '  <div class="body">\n'
-  + '    <div class="donut-panel">\n'
-  + '      <div class="dp-chart">\n'
-  + '        <svg width="168" height="168" viewBox="0 0 140 140" role="img" aria-label="' + (primary ? primary.label : 'Breakdown') + ' by tool: ' + legendRows.map(tool => tool.name + ' ' + Math.round((tool.metrics[primary ? primary.key : ''] || 0) / dTotal * 100) + '%').join(', ') + '">\n'
-  + (donutSegs || '<circle cx="70" cy="70" r="56" fill="none" stroke="' + t.border + '" stroke-width="18"/>')
-  + '\n          <circle cx="70" cy="70" r="30" fill="' + t.surface + '"/>\n'
-  + '          <text x="70" y="64" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="8" fill="' + t.textMuted + '" font-weight="600" letter-spacing="1">TOTAL</text>\n'
-  + '          <text x="70" y="80" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="13" fill="' + t.text + '" font-weight="700">' + fmtVal(primary ? totals[primary.key] : null, primary) + '</text>\n'
-  + '        </svg>\n'
-  + '      </div>\n'
-  + '      <div class="dp-copy">\n'
-  + '        <div class="dp-title">' + (primary ? primary.label : 'Breakdown') + '</div>\n'
-  + '        <div class="dp-legend">' + donutLegend + '</div>\n'
-  + '      </div>\n'
-  + '    </div>\n'
+  + '  <div class="panel tbl-section">\n'
   + '    <div class="tbl-panel" tabindex="0" role="region" aria-label="Usage by tool and model">\n'
   + '      <table>\n'
   + '        <thead><tr><th scope="col">Tool</th>' + colHeaders + '</tr></thead>\n'
@@ -658,17 +478,144 @@ export function generateHTML(input) {
   + (tokenHtml ? tokenHtml + '\n' : '')
   + (heatmapHtml ? heatmapHtml + '\n' : '')
   + footnoteHtml
-  + '  <div class="footer">\n'
-  + '    <span class="ft-l"><img class="ft-logo" src="' + LOGO_DATA_URI + '" width="16" height="16" alt=""/>StackPulse \u00b7 github.com/KrishnaSathvik/stackpulse</span>\n'
-  + '    <div class="ft-actions">\n'
-  + '      <button class="ft-btn" onclick="printCard()">\u2391 Save as PDF</button>\n'
-  + '      <a class="ft-btn ft-share" href="' + shareUrl + '" target="_blank" rel="noopener">\u2717 Share on X</a>\n'
-  + '    </div>\n'
-  + '  </div>\n'
+  + '  <div class="footer"><span>Make yours: <b>npx stackpulse</b></span><span>stackpulsecli.com</span></div>\n'
+  + '</div>\n'
+  + '<div class="ft-actions">\n'
+  + '  <button class="ft-btn main" onclick="window.print()">Save as PDF</button>\n'
+  + '  <a class="ft-btn ft-share" href="' + shareUrl + '" target="_blank" rel="noopener">Share on X</a>\n'
   + '</div>\n'
   + '<script>\n'
-  + 'function printCard(){document.querySelector(".ft-actions").style.display="none";window.print();setTimeout(()=>{document.querySelector(".ft-actions").style.display="";},800);}\n'
+  // The PDF is one page, sized to the card, so nothing is cut in two or left half empty.
+  + 'var root=document.documentElement,page=document.createElement("style");document.head.appendChild(page);\n'
+  + 'addEventListener("beforeprint",function(){root.classList.add("pdf");page.textContent="@page{size:' + CARD_W + 'px "+(Math.ceil(document.querySelector(".card").getBoundingClientRect().height)+1)+"px;margin:0}";});\n'
+  + 'addEventListener("afterprint",function(){root.classList.remove("pdf");page.textContent="";});\n'
   + '</script>\n'
   + '</body>\n'
   + '</html>\n';
+}
+
+/**
+ * Which of the four day shades a value gets: the quarter of the active days it falls in, so one
+ * very busy day does not fade the rest. Equal days share a shade, taken from the middle of their run.
+ */
+export function dayShade(values) {
+  const sorted = values.filter(v => v > 0).sort((a, b) => a - b);
+  return v => Math.min(3, Math.floor((sorted.indexOf(v) + sorted.lastIndexOf(v) + 1) / (2 * sorted.length) * 4));
+}
+
+const CARD_W = 960;
+const SVG_FONT = FONT.replace(/'/g, '');   // inside a double-quoted attribute
+
+/** The report's look: the yearly recap's, with room for the details. */
+function reportCss(t) {
+  const paper = '{display:block;min-height:0;padding:0;background:' + t.surface + '}';
+  const paperCard = '{width:' + CARD_W + 'px;border:0;border-radius:0}';
+  return ''
+    + '*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}\n'
+    + 'html{background:' + t.bg + ';-webkit-print-color-adjust:exact;print-color-adjust:exact}\n'
+    + 'body{color:' + t.text + ';font:400 15px/1.45 ' + FONT + ';font-variant-numeric:tabular-nums;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:20px;padding:40px 20px}\n'
+    + '.card{container-type:inline-size;width:' + CARD_W + 'px;max-width:100%;border:1px solid ' + t.border + ';border-radius:24px;overflow:hidden;background:radial-gradient(circle at 82% 0,' + t.accent + Math.round(t.glow * 255).toString(16).padStart(2, '0') + ',' + t.accent + '00 70%) 0 0/100% 900px no-repeat ' + t.surface + '}\n'
+    + '.card>*{margin-left:48px;margin-right:48px}\n'
+    + '.brand{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:42px;font-size:20px;font-weight:700}\n'
+    + '.brand-name{display:flex;align-items:center;gap:12px}\n'
+    + '.logo{width:34px;height:34px;flex:none}\n'
+    + '.handle{font-size:17px;font-weight:500;color:' + t.textMuted + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n'
+    + '.hdr-title{font-size:40px;font-weight:800;letter-spacing:-1px;line-height:1.15;margin-top:34px;overflow-wrap:anywhere}\n'
+    + '.hdr-sub{font-size:18px;color:' + t.textMuted + ';margin-top:6px}\n'
+    + '.hero{margin-top:26px}\n'
+    + '.hero .s-val{font-size:112px;font-weight:800;letter-spacing:-4px;line-height:1;margin-left:-4px;color:' + t.headline + '}\n'
+    + '.hero .s-lbl{font-size:20px;font-weight:500;margin-top:8px}\n'
+    + '.s-cov{color:' + t.textMuted + ';font-weight:400}\n'
+    + '.s-cov::before{content:" \\00b7  "}\n'
+    + '.s-flag{font-size:.5em;font-weight:600;color:' + t.label + ';margin-left:3px;letter-spacing:0;line-height:0}\n'
+    + '.tiles{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px;margin-top:28px}\n'
+    + '.panel,.tile{background:' + t.surfaceAlt + ';border:1px solid ' + t.border + ';border-radius:18px}\n'
+    + '.tile{padding:20px 24px}\n'
+    + '.tile .s-val,.tile .s-num{font-size:32px;font-weight:700;letter-spacing:-.5px;line-height:1.2}\n'
+    + '.tile .s-lbl{font-size:16px;font-weight:500;color:' + t.textMuted + ';margin-top:4px}\n'
+    + '.panel{padding:24px 28px;margin-top:14px;min-width:0}\n'
+    + '.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}\n'
+    + '.label{font-size:16px;font-weight:700;color:' + t.label + '}\n'
+    + '.dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}\n'
+    + '.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}\n'
+    + '.pair.one{grid-template-columns:1fr}\n'
+    + '.pair .panel{margin-top:0}\n'
+    + '.donut{display:flex;align-items:center;gap:28px}\n'
+    + '.donut svg{width:160px;height:160px;flex:none}\n'
+    + '.legend{flex:1;min-width:0;display:grid;gap:12px}\n'
+    + '.pair.one .legend{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 40px}\n'
+    + '.leg-item{display:flex;align-items:center;gap:10px;font-size:16px;min-width:0}\n'
+    + '.leg-name{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n'
+    + '.leg-pct{color:' + t.textMuted + ';font-weight:500}\n'
+    + '.m-row+.m-row{margin-top:13px}\n'
+    + '.m-line{display:flex;justify-content:space-between;gap:12px;font-size:16px}\n'
+    + '.m-name{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n'
+    + '.m-val{color:' + t.textMuted + ';font-weight:500}\n'
+    + '.m-track,.bar-track{display:block;height:6px;border-radius:3px;background:' + t.border + ';overflow:hidden}\n'
+    + '.m-track{margin-top:6px}\n'
+    + '.m-track span,.bar-fill{display:block;height:100%;min-width:6px;border-radius:3px;background:' + t.accent + '}\n'
+    + 'table{width:100%;border-collapse:collapse}\n'
+    + 'th{font-size:14px;font-weight:500;color:' + t.textMuted + ';text-align:right;white-space:nowrap}\n'
+    + 'th:first-child{text-align:left}\n'
+    + '.tbl-panel th:first-child{width:35%}\n'
+    + '.tbl-panel th{padding:0 0 10px 24px}\n'
+    + '.tbl-panel td{padding:6px 0 6px 24px;vertical-align:middle}\n'
+    + '.tbl-panel th:first-child,.tbl-panel td:first-child{padding-left:0}\n'
+    + '.tbl-panel .cost-h{padding-right:44px}\n'
+    + '.tool-row td{border-top:1px solid ' + t.border + ';padding-top:16px;font-size:17px;font-weight:700}\n'
+    + '.tool-row:not(:last-child) td{padding-bottom:8px}\n'
+    + '.tool-row:has(+ .tool-row) td,.model-row:has(+ .tool-row) td{padding-bottom:16px}\n'
+    + '.t-cell{display:flex;align-items:center;gap:10px;white-space:nowrap}\n'
+    + '.model-label{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding-left:21px}\n'
+    + '.model-name{font-weight:500}\n'
+    + '.model-id{font-size:13px;color:' + t.textMuted + ';overflow-wrap:anywhere}\n'
+    + '.bar-wrap{display:flex;align-items:center;justify-content:flex-end;gap:12px}\n'
+    + '.bar-track{width:76px;flex:none}\n'
+    + '.bar-val{min-width:74px;text-align:right;white-space:nowrap}\n'
+    + '.model-row .bar-val{font-weight:500}\n'
+    + '.c-side{width:32px;flex:none;white-space:nowrap;margin-left:-4px}\n'
+    + '.c-side .s-flag{font-size:12px;margin:0 2px 0 0}\n'
+    + '.c-kind{font-size:13px;font-weight:400;color:' + t.textMuted + '}\n'
+    + '.tok-total,.hm-summary{font-size:16px;font-weight:600}\n'
+    + '.tok-bar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden}\n'
+    + '.tok-seg{display:block;min-width:4px}\n'
+    + '.tok-legend{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;margin-top:18px}\n'
+    + '.tok-legend li{display:flex;align-items:center;gap:9px;min-width:0}\n'
+    + '.tok-sw{width:11px;height:11px;border-radius:3px;flex:none}\n'
+    + '.tok-lbl{white-space:nowrap}\n'
+    + '.tok-val{font-weight:700}\n'
+    + '.tok-pct{color:' + t.textMuted + '}\n'
+    + '.tok-tbl-wrap{overflow-x:auto;margin-top:18px}\n'
+    + '.tok-tbl th,.tok-tbl td{padding:9px 0 9px 20px;text-align:right;white-space:nowrap}\n'
+    + '.tok-tbl th:first-child{text-align:left;padding-left:0}\n'
+    + '.tok-tbl tbody th{font-size:15px;font-weight:600;color:' + t.text + '}\n'
+    + '.tok-tbl tbody tr{border-top:1px solid ' + t.border + '}\n'
+    + '.tok-tbl .tok-tot{font-weight:700}\n'
+    + '.tok-note{font-size:14px;color:' + t.textMuted + ';line-height:1.5;margin-top:12px}\n'
+    + '.heatmap-section{overflow-x:auto}\n'
+    + '.hm-tool+.hm-tool{margin-top:18px}\n'
+    + '.hm-tool-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}\n'
+    + '.hm-tool-name{font-size:16px;font-weight:600}\n'
+    + '.hm-tool-days{font-size:14px;color:' + t.textMuted + '}\n'
+    + '.hm-grid{display:block;width:100%;height:auto}\n'
+    + '.hm-cell:hover{stroke:' + t.text + ';stroke-width:1.2}\n'
+    + '.hm-legend{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:16px;font-size:14px;color:' + t.textMuted + '}\n'
+    + '.hm-legend span:first-child{margin-right:4px}\n'
+    + '.hm-legend span:last-child{margin-left:4px}\n'
+    + '.hm-key{width:14px;height:14px;border-radius:3.5px}\n'
+    + '.notes{margin-top:24px;font-size:14px;color:' + t.textMuted + ';line-height:1.5;display:grid;gap:4px;overflow-wrap:anywhere}\n'
+    + '.footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;margin-top:28px;padding-bottom:42px;font-size:17px;color:' + t.textMuted + '}\n'
+    + '.footer b{font-weight:600;color:' + t.text + '}\n'
+    + '.ft-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}\n'
+    + '.ft-btn{font:600 15px/1 ' + FONT + ';padding:13px 20px;border-radius:10px;border:1px solid ' + t.borderAccent + ';background:' + t.surfaceAlt + ';color:' + t.text + ';cursor:pointer;text-decoration:none}\n'
+    + '.ft-btn.main{background:' + t.button + ';border-color:' + t.button + ';color:' + t.onAccent + '}\n'
+    + '.tbl-panel:focus-visible,.tok-tbl-wrap:focus-visible,.heatmap-section:focus-visible{outline:2px solid ' + t.accent + ';outline-offset:4px}\n'
+    + '.ft-btn:focus-visible{outline:2px solid ' + t.accent + ';outline-offset:3px}\n'
+    + '@media (max-width:720px){body{padding:12px 10px 28px}}\n'
+    // By the card's own width, not the window's: the PDF keeps the full layout on a phone too.
+    + '@container (max-width:680px){.card>*{margin-left:18px;margin-right:18px}.brand{padding-top:24px}.hdr-title{font-size:29px;margin-top:24px}.hdr-sub{font-size:16px}.hero .s-val{font-size:clamp(56px,21cqw,112px);letter-spacing:-2px;margin-left:-2px}.hero .s-lbl{font-size:17px}'
+    + '.tiles{grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}.tile{padding:14px 16px}.tile .s-val,.tile .s-num{font-size:24px}.pair{grid-template-columns:1fr}.panel{padding:18px}.tok-legend{grid-template-columns:1fr}.donut{gap:20px}.donut svg{width:124px;height:124px}'
+    + '.tbl-panel{overflow-x:auto}.tbl-panel table{min-width:480px}.bar-track{width:48px}.hm-wrap{min-width:680px}.footer{padding-bottom:24px;font-size:15px}}\n'
+    + 'html.pdf body' + paper + 'html.pdf .card' + paperCard + 'html.pdf .ft-actions{display:none}\n'
+    + '@media print{html{background:' + t.surface + '}body' + paper + '.card' + paperCard + '.ft-actions{display:none}.pair,.tiles,.tok-section,.hm-tool,.notes,tr{break-inside:avoid}.panel-head{break-after:avoid}}\n';
 }

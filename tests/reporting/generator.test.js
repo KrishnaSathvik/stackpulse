@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateHTML } from '../../generator.js';
+import { dayShade, generateHTML } from '../../generator.js';
+import { themeStyle } from '../../src/reporting/themes.js';
 import { localDate } from '../../src/utils/dates.js';
 
 const METRICS = [
@@ -26,7 +27,7 @@ test('every user-controlled string is escaped', () => {
   for (const needle of ['<img src=x', '<script>alert', '<svg onload', '<i>', '<b>m</b>', 'javascript:', '<u>']) {
     assert.equal(html.includes(needle), false, `unescaped: ${needle}`);
   }
-  // The only images are the embedded StackPulse logo (footer), never anything from input.
+  // The only images are the embedded StackPulse logo, never anything from input.
   assert.deepEqual([...html.matchAll(/<img [^>]*src="([^"]{0,22})/g)].map(m => m[1]), ['data:image/png;base64,']);
   assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
 });
@@ -54,7 +55,7 @@ test('a partial cost is marked as a lower bound on the total and on the tool row
   const html = generateHTML(card({ tools: [{ key: 'claude_code', name: 'Claude Code', color: '#D97706',
     metrics: { sessions: 3, tokens_used: 14.7, cost_usd: 0.5018 },
     costInfo: { kind: 'mixed', status: 'partial', unpricedModels: ['claude-zephyr-9-1'], pricingSource: 'ccusage 20.1.4 bundled prices' } }] }));
-  assert.match(html, /Cost \(est\.\)/);
+  assert.match(html, /estimated cost/);
   assert.match(html, /not a subscription bill/);
   assert.match(html, /ccusage 20\.1\.4 bundled prices/);
   assert.match(html, /Lower bound: some usage has no known price \(claude-zephyr-9-1\)/);
@@ -77,7 +78,7 @@ test('a complete cost is not starred; unpriced models in unavailable tools are n
 test('recorded-only cost is not labelled as an estimate', () => {
   const html = generateHTML(card({ tools: [{ key: 'roocode', name: 'Roo Code', color: '#00BCD4',
     metrics: { sessions: 2, tokens_used: 1, cost_usd: 0.26 }, costInfo: { kind: 'recorded', status: 'complete', unpricedModels: [] } }] }));
-  assert.doesNotMatch(html, /\(est\.\)/);
+  assert.doesNotMatch(html, /estimated|est\./);
 });
 
 test('heatmap uses local calendar dates (no UTC shift)', () => {
@@ -85,7 +86,7 @@ test('heatmap uses local calendar dates (no UTC shift)', () => {
     process.env.TZ = tz;
     const today = localDate(new Date());
     const html = generateHTML(card({ heatmapData: [{ toolKey: 'claude_code', date: today, sessions: 4 }] }));
-    assert.ok(html.includes(`title="${today}: 4 sessions"`), `today's cell present in ${tz}`);
+    assert.ok(html.includes(`<title>${today}: 4 sessions</title>`), `today's cell present in ${tz}`);
   }
   process.env.TZ = 'UTC';
 });
@@ -140,7 +141,8 @@ test('heatmap summary does not show a session total that disagrees with the card
     heatmapData: [-1, -2].map(n => { const d = new Date(); d.setDate(d.getDate() + n); return { toolKey: 'codex', date: localDate(d), sessions: 1, tokens: 5, cost: 1 }; }),
   }));
   assert.match(html, /class="hm-summary">2 active days</);
-  assert.ok(html.includes('>1 session<'));
+  assert.match(html, /<title>[\d-]+: 1 session<\/title>/);
+  assert.match(html, /<div class="s-lbl">session</);
 });
 
 test('active days count distinct dates: one day used in two tools is one active day', () => {
@@ -247,10 +249,10 @@ test('model IDs and composition tool names from local logs are escaped', () => {
   assert.ok(html.includes('&quot;&gt;&lt;img src=x onerror=alert(5)&gt;'));
 });
 
-test('the report carries the StackPulse logo, embedded (no external file), as icon and in the footer', () => {
+test('the report carries the StackPulse logo, embedded (no external file), as icon and at the top', () => {
   const html = generateHTML(card());
   assert.ok(html.includes('<link rel="icon" type="image/png" href="data:image/png;base64,'));
-  assert.ok(html.includes('<img class="ft-logo" src="data:image/png;base64,'));
+  assert.ok(html.includes('<img class="logo" src="data:image/png;base64,'));
   assert.ok(!/src="(?!data:)[^"]*logo/.test(html), 'no external logo reference');
 });
 
@@ -275,4 +277,54 @@ test('the Codex auto-review pricing assumption is stated in the report and in de
   assert.ok(html.includes('Codex: Auto-review usage has no published price; it is counted and priced as gpt-5.6-luna.'));
   const noLuna = normalizeCcusageReport({ ...report, daily: [{ ...report.daily[0], agents: [{ ...report.daily[0].agents[0], modelBreakdowns: [row('gpt-6-astra', 0.02)] }] }] }).tools.codex;
   assert.equal(noLuna.cost.assumptions, undefined, 'no note when no gpt-5.6-luna row');
+});
+
+// ─── The recap's look, in every theme ────────────────────────────────────────
+const THEMES = ['dark', 'light', 'cosmic', 'forge', 'arctic', 'verdant', 'neon'];
+
+test('one very busy day does not fade the others: shades split the active days into even groups', () => {
+  const days = [...Array(39).keys()].map(i => i + 1).concat(5000);
+  const shade = dayShade(days);
+  const counts = [0, 0, 0, 0];
+  for (const d of days) counts[shade(d)]++;
+  assert.deepEqual(counts, [10, 10, 10, 10]);
+  assert.equal(dayShade([7])(7), 2, 'a single active day is clearly visible');
+  assert.equal(dayShade([1, 1, 1, 1, 1, 9])(9), 3);
+});
+
+test('the default report has no brand colours; a colour from a config file is kept', () => {
+  const tool = (key, color, n) => ({ key, name: key, color, metrics: { sessions: n, tokens_used: n, cost_usd: n } });
+  const html = generateHTML(card({ tools: [tool('claude_code', '#D97706', 1), tool('codex', '#10A37F', 2), tool('cursor', '#ABCDEF', 3)] }));
+  assert.doesNotMatch(html, /#D97706|#10A37F|#F59E0B/i);
+  assert.ok(html.includes('#ABCDEF'));
+  assert.ok(html.includes(themeStyle('dark').tools[1]), 'the second most used tool takes the second shade');
+});
+
+test('every theme: text is readable, and tool and day shades stand out from the panel', () => {
+  const lum = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const name of THEMES) {
+    const t = themeStyle(name);
+    for (const k of ['text', 'textMuted', 'label']) assert.ok(contrast(t[k], t.surfaceAlt) >= 4.5, `${name} ${k}`);
+    assert.ok(contrast(t.onAccent, t.button) >= 4.5, `${name} button`);
+    for (const c of t.tools) assert.ok(contrast(c, t.surfaceAlt) >= 3, `${name} tool shade ${c}`);
+    assert.equal(new Set([t.border, ...t.days]).size, 5, `${name} days`);
+    assert.ok(contrast(t.days[3], t.border) >= 3, `${name}: a busy day stands out from an empty one`);
+  }
+  assert.equal(themeStyle('constructor'), themeStyle('dark'), 'an unknown name falls back to dark');
+});
+
+test('top models add up one model across tools', () => {
+  const m = (model, tokens_used) => ({ model, displayName: model, tokens_used, cost_usd: 1 });
+  const scanned = { claude_code: { tokens_used: 30, modelBreakdown: [m('A', 10), m('B', 20)] }, codex: { tokens_used: 15, modelBreakdown: [m('A', 15)] } };
+  const data = buildCardData({ scanned, selectedKeys: ['claude_code', 'codex'], selectedMetrics: metricsAll, details });
+  assert.deepEqual(data.topModels, [{ name: 'A', tokens: 25000 }, { name: 'B', tokens: 20000 }]);
+  assert.match(generateHTML(data), /Top models[\s\S]*>A<[\s\S]*25\.0K[\s\S]*>B<[\s\S]*20\.0K/);
+});
+
+test('the page loads nothing from the network, and the PDF is one page as tall as the report', () => {
+  const html = generateHTML(card());
+  assert.doesNotMatch(html, /<(script|link|img)[^>]+(src|href)="https?:|@import|url\(/);
+  assert.match(html, /beforeprint[\s\S]*@page\{size:960px/);
 });

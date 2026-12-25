@@ -10,7 +10,7 @@
 import { escapeHtml } from '../utils/html.js';
 import { LOGO_DATA_URI } from '../utils/brand.js';
 import { AI_TOOLS } from '../cli/card.js';
-import { recapStyle } from './themes.js';
+import { FONT, themeStyle } from './themes.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -137,11 +137,10 @@ export function shareText(r) {
 }
 
 const W = 1080, H = 1350, M = 72;
-const FONT = "Inter, 'SF Pro Display', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 /** The picture. Everything from the user's machine is escaped. */
 export function recapSvg(r) {
-  const c = recapStyle(r.theme);
+  const c = themeStyle(r.theme);
   const e = escapeHtml;
   const text = (x, y, size, fill, body, { weight = 400, anchor = 'start', extra = '' } = {}) =>
     `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}"${anchor === 'start' ? '' : ` text-anchor="${anchor}"`}${extra}>${body}</text>`;
@@ -228,14 +227,14 @@ export function recapSvg(r) {
 
   const label = `${r.title}: ${heroIsTokens ? fmtTokens(r.tokens) + ' tokens, ' : ''}${plural(r.sessions, 'session')}, ${plural(r.activeDays, 'active day')}, longest streak ${plural(r.streak, 'day')}.`;
   return `<svg xmlns="http://www.w3.org/2000/svg" id="recap" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${e(FONT)}" role="img" aria-label="${e(label)}">`
-    + `<defs><radialGradient id="glow" cx="82%" cy="4%" r="75%"><stop offset="0" stop-color="${c.accent}" stop-opacity="0.14"/><stop offset="1" stop-color="${c.accent}" stop-opacity="0"/></radialGradient></defs>`
+    + `<defs><radialGradient id="glow" cx="82%" cy="4%" r="75%"><stop offset="0" stop-color="${c.accent}" stop-opacity="${c.glow}"/><stop offset="1" stop-color="${c.accent}" stop-opacity="0"/></radialGradient></defs>`
     + `<rect width="${W}" height="${H}" fill="${c.surface}"/><rect width="${W}" height="${H}" fill="url(#glow)"/>`
     + out.join('') + '</svg>';
 }
 
 /** The page around the picture. Works offline; nothing is loaded or sent. */
 export function generateRecapHTML(r) {
-  const c = recapStyle(r.theme);
+  const c = themeStyle(r.theme);
   const notes = [];
   if (r.cost != null && r.costEstimated) notes.push('The cost is an estimate at public API prices, not a bill.');
   if (r.costPartial) notes.push('Some usage has no known price, so the real figure is higher.');

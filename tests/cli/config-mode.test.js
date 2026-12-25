@@ -44,7 +44,7 @@ test('--theme / --title / --username override the config file, as --help documen
   const html = readFileSync(join(dir, 'out.html'), 'utf-8');
   assert.ok(html.includes('From flag') && !html.includes('From file'));
   assert.ok(html.includes('flaghandle') && !html.includes('filehandle'));
-  assert.ok(html.includes('#F4F4F0') && !html.includes('#0A0A0B'), 'light theme applied, not dark');
+  assert.ok(html.includes('html{background:#F5F5F5') && !html.includes('html{background:#000000'), 'light theme applied, not dark');
 });
 
 test('unknown themes and unreadable or malformed configs fail with a clear message, not a stack trace', (t) => {

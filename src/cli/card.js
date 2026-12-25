@@ -160,6 +160,19 @@ export function tokenComposition(allData, selectedKeys, manualData = {}) {
   };
 }
 
+/** Tokens per model across the selected tools: the same model used in two tools is one row. */
+export function topModels(allData, selectedKeys, manualData = {}) {
+  const models = new Map();
+  for (const key of selectedKeys) {
+    if (manualData[key]?.tokens_used != null) continue;   // the typed total no longer matches the split
+    for (const m of allData[key]?.modelBreakdown || []) {
+      const tokens = Math.round((m.tokens_used || 0) * 1000);
+      if (tokens > 0) models.set(m.displayName, (models.get(m.displayName) || 0) + tokens);
+    }
+  }
+  return [...models].map(([name, tokens]) => ({ name, tokens })).sort((a, b) => b.tokens - a.tokens);
+}
+
 /**
  * Build the card data passed to generateHTML().
  * @param {object} p
@@ -241,6 +254,7 @@ export function buildCardData({ scanned, scannedSnapshot = snapshotScan(scanned)
     tools: toolData,
     metrics: selectedMetrics.map(k => METRICS.find(m => m.key === k)).filter(Boolean),
     heatmapData,
+    topModels: selectedMetrics.includes('tokens_used') ? topModels(finalAllData, selectedKeys, manualData) : [],
     tokenComposition: selectedMetrics.includes('tokens_used') ? tokenComposition(finalAllData, selectedKeys, manualData) : null,
   };
 }

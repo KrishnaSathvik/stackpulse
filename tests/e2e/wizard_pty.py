@@ -129,7 +129,7 @@ def run(a, scenario, cols):
         checks = {
             'exit 0': code == 0,
             'title escaped': 'Wizard &lt;img src=x onerror=alert(1)&gt;' in html and '<img src=x' not in html,
-            'light theme': '#F4F4F0' in html,
+            'light theme': 'html{background:#F5F5F5' in html,
             'handle': '@tester' in html,
             'claude tokens 14.7K': '14.7K' in html,
             'codex present': 'Codex' in html,
@@ -151,7 +151,7 @@ def run(a, scenario, cols):
         checks = {
             'exit 0': code == 0,
             'one prompt only': s.text().count('What would you like to do?') >= 1 and 'Tools to include' not in s.text(),
-            'dark theme': '#0A0A0B' in html,
+            'dark theme': 'html{background:#000000' in html,
             'both tools': 'Claude Code' in html and 'Codex' in html,
             'no share URL in terminal': 'twitter.com/intent' not in s.text(),
             'scrollback kept (no terminal reset)': '\x1bc' not in s.raw,

@@ -1,32 +1,58 @@
-// Colours and fonts of the seven themes, shared by the report and the yearly recap.
-const themes = {
-  dark:    { bg:'#0A0A0B', surface:'#111113', surfaceAlt:'#18181B', border:'#27272A', borderAccent:'#3F3F46', text:'#FAFAFA', textMuted:'#A1A1AA', textDim:'#52525B', font:"'JetBrains Mono', monospace", displayFont:"'Space Grotesk', sans-serif", glow:'radial-gradient(ellipse 80% 60% at 70% 0%, rgba(251,191,36,0.06) 0%, transparent 60%)', accent:'#F59E0B', onAccent:'#111113' },
-  light:   { bg:'#F4F4F0', surface:'#FFFFFF', surfaceAlt:'#F9F9F7', border:'#E4E4E0', borderAccent:'#D4D4CE', text:'#111111', textMuted:'#6B7280', textDim:'#D1D5DB', font:"'JetBrains Mono', monospace", displayFont:"'Space Grotesk', sans-serif", glow:'none', accent:'#2563EB', onAccent:'#FFFFFF' },
-  cosmic:  { bg:'#030B1A', surface:'#080F1E', surfaceAlt:'#0D1628', border:'#162236', borderAccent:'#1E3252', text:'#D9ECFF', textMuted:'#6B9DC0', textDim:'#1E3252', font:"'JetBrains Mono', monospace", displayFont:"'Space Grotesk', sans-serif", glow:'radial-gradient(ellipse 70% 50% at 80% 20%, rgba(56,110,200,0.15) 0%, transparent 60%)', accent:'#60A5FA', onAccent:'#030B1A' },
-  forge:   { bg:'#0D0800', surface:'#160E03', surfaceAlt:'#1E1407', border:'#2E1E08', borderAccent:'#4A3010', text:'#FEF3C7', textMuted:'#B07840', textDim:'#3D2810', font:"'JetBrains Mono', monospace", displayFont:"'Space Grotesk', sans-serif", glow:'radial-gradient(ellipse 60% 40% at 90% 10%, rgba(245,130,0,0.12) 0%, transparent 60%)', accent:'#F97316', onAccent:'#160E03' },
-  arctic:  { bg:'#EEF5FF', surface:'#FFFFFF', surfaceAlt:'#E4EFFF', border:'#BDD5F5', borderAccent:'#9AC0EE', text:'#0A1F38', textMuted:'#3E6E9E', textDim:'#BDD5F5', font:"'JetBrains Mono', monospace", displayFont:"'Space Grotesk', sans-serif", glow:'radial-gradient(ellipse 60% 50% at 20% 80%, rgba(0,100,220,0.07) 0%, transparent 60%)', accent:'#2563EB', onAccent:'#FFFFFF' },
-  verdant: { bg:'#040D07', surface:'#081209', surfaceAlt:'#0C1A0E', border:'#152B18', borderAccent:'#204025', text:'#DCFCE7', textMuted:'#5A9A68', textDim:'#204025', font:"'JetBrains Mono', monospace", displayFont:"'Space Grotesk', sans-serif", glow:'radial-gradient(ellipse 65% 45% at 75% 25%, rgba(30,180,60,0.10) 0%, transparent 60%)', accent:'#22C55E', onAccent:'#040D07' },
-  neon:    { bg:'#0D0118', surface:'#130120', surfaceAlt:'#18022A', border:'#2D0550', borderAccent:'#4A0880', text:'#FFE0FF', textMuted:'#C080D0', textDim:'#3A0660', font:"'JetBrains Mono', monospace", displayFont:"'Space Grotesk', sans-serif", glow:'radial-gradient(ellipse 70% 50% at 50% 0%, rgba(220,60,255,0.15) 0%, transparent 60%)', accent:'#E879F9', onAccent:'#130120' },
-};
+// Colours of the seven themes, shared by the report and the yearly recap.
+//
+//   bg / surface / surfaceAlt   page, card, panel
+//   accent, label, button       bars, small headings, the main button
+//   headline                    the big number
+//   glow                        how strong the light in the top corner is
+//   tools                       one shade per tool, most used first. Neighbours alternate light and
+//                               dark so they stay apart in the ring, and the name is always beside them.
+//   days                        four shades for an active day, least to most
+export const FONT = "Inter, 'SF Pro Display', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export const themeStyle = (name) => themes[name] || themes.dark;
-
-// The recap is made to be shared, so its default look is quieter than the report's: black,
-// white and blue, with a green cell for each active day. `days`: four shades, least to most.
 const GREEN_ON_DARK = ['#14532D', '#15803D', '#22C55E', '#4ADE80'];
-const GREEN_ON_LIGHT = ['#BBF7D0', '#4ADE80', '#16A34A', '#166534'];
-const recapLooks = {
-  dark:    { bg:'#000000', surface:'#0A0A0A', surfaceAlt:'#141414', border:'#262626', borderAccent:'#3A3A3A', text:'#FFFFFF', textMuted:'#A3A3A3',
-    accent:'#3B82F6', button:'#2563EB', onAccent:'#FFFFFF', headline:'#FFFFFF', label:'#60A5FA', days:GREEN_ON_DARK },
-  light:   { bg:'#F5F5F5', surface:'#FFFFFF', surfaceAlt:'#FAFAFA', border:'#E5E5E5', borderAccent:'#D4D4D4', text:'#0A0A0A', textMuted:'#636363',
-    headline:'#0A0A0A', days:GREEN_ON_LIGHT },
-  cosmic:  { days:GREEN_ON_DARK },
-  arctic:  { days:GREEN_ON_LIGHT },
-  verdant: { days:GREEN_ON_DARK },
-  forge:   { days:['#5C2D0C', '#9A4510', '#D9620F', '#FB923C'] },
-  neon:    { days:['#5B1A6E', '#8E2FA8', '#C74FE0', '#F0ABFC'] },
+const GREEN_ON_LIGHT = ['#8FE3A8', '#3CC865', '#1F9A48', '#14602F'];
+
+const themes = {
+  dark: {
+    bg: '#000000', surface: '#0A0A0A', surfaceAlt: '#141414', border: '#262626', borderAccent: '#3A3A3A',
+    text: '#FFFFFF', textMuted: '#A3A3A3', accent: '#3B82F6', label: '#60A5FA', button: '#2563EB', onAccent: '#FFFFFF', headline: '#FFFFFF',
+    glow: 0.14, tools: ['#3B82F6', '#DEF2FC', '#4C6C98', '#75BFE3', '#7F90AE', '#006ACA', '#1CA6D9', '#BBD3F2'], days: GREEN_ON_DARK,
+  },
+  light: {
+    bg: '#F5F5F5', surface: '#FFFFFF', surfaceAlt: '#FAFAFA', border: '#E5E5E5', borderAccent: '#D4D4D4',
+    text: '#0A0A0A', textMuted: '#636363', accent: '#2563EB', label: '#2563EB', button: '#2563EB', onAccent: '#FFFFFF', headline: '#0A0A0A',
+    glow: 0.06, tools: ['#2563EB', '#0F1621', '#4B7391', '#7D90AE', '#2D7498', '#2992F2', '#014BAE', '#002C56'], days: GREEN_ON_LIGHT,
+  },
+  // Deep space: navy and periwinkle
+  cosmic: {
+    bg: '#04070F', surface: '#090E1A', surfaceAlt: '#111829', border: '#212B42', borderAccent: '#344261',
+    text: '#F4F7FF', textMuted: '#A0AECB', accent: '#7C8CFF', label: '#A5B1FF', button: '#5564E8', onAccent: '#FFFFFF', headline: '#FFFFFF',
+    glow: 0.12, tools: ['#7C8CFF', '#EEECFF', '#5E6C9A', '#AABFDE', '#325CE3', '#8E8AAC', '#815CEE', '#3781C7'], days: GREEN_ON_DARK,
+  },
+  // Embers: warm charcoal and one orange
+  forge: {
+    bg: '#0A0807', surface: '#110E0C', surfaceAlt: '#1A1613', border: '#2F2823', borderAccent: '#4A3F37',
+    text: '#FFF9F3', textMuted: '#B9AA9D', accent: '#F9812A', label: '#FDA761', button: '#C2540A', onAccent: '#FFFFFF', headline: '#FFFFFF',
+    glow: 0.09, tools: ['#F9812A', '#FAECDD', '#81654E', '#D3B99C', '#CB5300', '#B38F7F', '#C27F22', '#FEB763'], days: ['#5C2D0C', '#9A4510', '#D9620F', '#FB923C'],
+  },
+  // Ice: white and sky blue
+  arctic: {
+    bg: '#EAF2FA', surface: '#FFFFFF', surfaceAlt: '#F4F9FE', border: '#D7E5F3', borderAccent: '#BBD2E8',
+    text: '#0B2239', textMuted: '#4D6782', accent: '#0284C7', label: '#0369A1', button: '#0369A1', onAccent: '#FFFFFF', headline: '#0B2239',
+    glow: 0.08, tools: ['#0284C7', '#0C2A42', '#5F90B8', '#28515D', '#6D8AA3', '#276089', '#046F87', '#28343F'], days: GREEN_ON_LIGHT,
+  },
+  // Forest: near-black green
+  verdant: {
+    bg: '#050906', surface: '#0A100C', surfaceAlt: '#121B15', border: '#223028', borderAccent: '#34493C',
+    text: '#F3FBF5', textMuted: '#A0B5A7', accent: '#22C55E', label: '#5BDC8B', button: '#15803D', onAccent: '#FFFFFF', headline: '#FFFFFF',
+    glow: 0.08, tools: ['#22C55E', '#E2F4E8', '#507564', '#A1C8B5', '#3B9423', '#87FB6D', '#28E9A9', '#7F977A'], days: GREEN_ON_DARK,
+  },
+  // Night city: near-black violet and one pink
+  neon: {
+    bg: '#08050C', surface: '#0F0A15', surfaceAlt: '#191122', border: '#30223D', borderAccent: '#4B365E',
+    text: '#FDF8FF', textMuted: '#BBA8C8', accent: '#E066F5', label: '#EE9BFB', button: '#A62BBD', onAccent: '#FFFFFF', headline: '#FFFFFF',
+    glow: 0.1, tools: ['#E066F5', '#F1EBFD', '#706585', '#AFA4C6', '#8A4ADA', '#F1AAF7', '#AC69B2', '#A97CF0'], days: ['#5B1A6E', '#8E2FA8', '#C74FE0', '#F0ABFC'],
+  },
 };
-export function recapStyle(name) {
-  const c = { ...themeStyle(name), ...(recapLooks[name] || recapLooks.dark) };
-  return { headline: c.accent, label: c.accent, button: c.accent, ...c };
-}
+
+export const themeStyle = (name) => (Object.hasOwn(themes, name || '') ? themes[name] : themes.dark);

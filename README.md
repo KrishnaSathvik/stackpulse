@@ -188,7 +188,7 @@ Pick one under **Customize report**, or pass `--theme`.
 
 StackPulse reads usage files that are already on your machine. It does not ask for an account or an API key, and it does not upload your usage.
 
-`npx` downloads the package from npm. The report is one HTML file saved where you choose. When you open it, the page loads JetBrains Mono and Space Grotesk from Google Fonts.
+`npx` downloads the package from npm. The report is one HTML file saved where you choose. Opening it loads nothing from the internet.
 
 ## Requirements
 

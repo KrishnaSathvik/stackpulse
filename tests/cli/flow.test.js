@@ -49,7 +49,7 @@ test('--yes with overrides; --details prints models and detection results', (t) 
   assert.match(r.stdout, /claude-zephyr-9-1/);
   assert.match(r.stdout, /Detection results/);
   const html = readFileSync(join(r.dir, 'out.html'), 'utf-8');
-  assert.ok(html.includes('Scripted') && html.includes('#F4F4F0'));
+  assert.ok(html.includes('Scripted') && html.includes('html{background:#F5F5F5'));
 });
 
 test('nothing to report: clear failure, exit 1, no file', (t) => {
