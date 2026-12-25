@@ -613,7 +613,7 @@ function reportCss(t, columns) {
     + '@media (max-width:720px){body{padding:12px 6px 28px}}\n'
     // By the card's own width, not the window's: the PDF keeps the full layout on a phone too.
     + '@container (max-width:680px){.card>*{margin-left:18px;margin-right:18px}.brand{padding-top:24px}.hdr-title{font-size:29px;margin-top:24px}.hdr-sub{font-size:16px}.hero .s-val{font-size:clamp(56px,21cqw,112px);letter-spacing:-2px;margin-left:-2px}.hero .s-lbl{font-size:17px}'
-    + '.tiles{gap:10px;margin-top:22px}.tile{padding:14px 16px}.tile .s-val,.tile .s-num{font-size:24px}.pair{grid-template-columns:1fr}.panel{padding:18px}.tok-legend{grid-template-columns:1fr}.donut{gap:20px}.donut svg{width:124px;height:124px}'
+    + '.tiles{gap:10px;margin-top:22px}.tile{padding:14px 16px}.tile .s-val,.tile .s-num{font-size:24px}.pair,.pair.one .legend{grid-template-columns:minmax(0,1fr)}.panel{padding:18px}.tok-legend{grid-template-columns:1fr}.donut{gap:20px}.donut svg{width:124px;height:124px}'
     + '.tbl-panel{overflow-x:auto}.tbl-panel table{min-width:480px}.bar-track{width:48px}.hm-wrap{min-width:560px}.footer{padding-bottom:24px;font-size:15px}}\n'
     + '@container (max-width:480px){.card>*{margin-left:12px;margin-right:12px}.panel{padding:18px 14px}.tiles{grid-template-columns:1fr 1fr}.tile:last-child:nth-child(odd){grid-column:1/-1}.s-cov{display:block}.s-cov::before{content:none}.donut{gap:16px}.donut svg{width:108px;height:108px}.leg-item,.m-line{font-size:15px}'
     // Three columns fit a phone. More than that scroll sideways, with room between them.
