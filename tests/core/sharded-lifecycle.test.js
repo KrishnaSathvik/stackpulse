@@ -194,7 +194,7 @@ test('two concurrent scans on one cache both stay exact; a later process reuses 
   const truth = canon(await full());
   const run = () => new Promise((resolve) => {
     const p = spawn(process.execPath, [CHILD, cacheOf(home), 'run'], { env: { ...process.env, HOME: home, USERPROFILE: home } });
-    let out = ''; p.stdout.on('data', d => (out += d)); p.on('exit', () => resolve(JSON.parse(out.trim().split('\n').pop())));
+    let out = ''; p.stdout.on('data', d => (out += d)); p.on('close', () => resolve(JSON.parse(out.trim().split('\n').pop())));
   });
   const [a, b] = await Promise.all([run(), run()]);
   assert.deepEqual(canon(a.tools), truth);
