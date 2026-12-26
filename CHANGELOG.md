@@ -26,6 +26,8 @@ They are in the report, the yearly recap and the details view.
 
 ### Report
 - **Share on X** now links to stackpulsecli.com.
+- With more than eight tools, the chart by tool names the seven biggest and adds up the rest. It used to
+  leave out the ninth without saying so.
 
 ## 3.6.0 — 2026-12-25
 

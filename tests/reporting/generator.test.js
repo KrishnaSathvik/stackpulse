@@ -305,6 +305,19 @@ test('the default report has no brand colours; a colour from a config file is ke
   assert.ok(html.includes(themeStyle('dark').tools[1]), 'the second most used tool takes the second shade');
 });
 
+test('more tools than shades: the chart names the biggest and adds up the rest', () => {
+  const make = (n) => generateHTML(card({ tools: Array.from({ length: n }, (_, i) => ({ key: `t${i}`, name: `Tool${i}.`, metrics: { sessions: 100 - i, tokens_used: i, cost_usd: 1 } })) }));
+  const legend = (html) => [...html.matchAll(/leg-item"><span class="dot" style="background:([^"]+)"><\/span><span class="leg-name">([^<]+)/g)].map(m => [m[2], m[1]]);
+  const eight = legend(make(8));
+  assert.equal(new Set(eight.map(r => r[1])).size, 8, 'eight tools, eight shades');
+  for (const n of [9, 17]) {
+    const rows = legend(make(n));
+    assert.equal(rows.length, 8);
+    assert.equal(rows[7][0], `${n - 7} more tools`);
+    assert.equal(new Set(rows.map(r => r[1])).size, 8, 'no shade is used twice');
+  }
+});
+
 test('every theme: text is readable, and tool and day shades stand out from the panel', () => {
   const lum = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
     .reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);

@@ -69,12 +69,21 @@ export function generateHTML(input) {
     totals[m.key]  = known.length ? known.reduce((s, tool) => s + Number(tool.metrics[m.key]), 0) : null;
   });
 
+  const primary  = pickDonutMetric();
+  // The chart names every tool while each can have its own shade. With more tools than shades it names the
+  // biggest and adds up the rest, which share one grey.
+  const inChart = topLevel.filter(tool => (tool.metrics[primary?.key] || 0) > 0).sort((a, b) => b.metrics[primary.key] - a.metrics[primary.key]);
+  const folded  = topLevel.length > t.tools.length;
+  const named   = folded && inChart.length > t.tools.length ? inChart.slice(0, t.tools.length - 1) : inChart;
+  const rest    = inChart.slice(named.length);
+
   // Each tool takes the next shade of the theme, most used first. A colour set in a config file wins.
   const usage = tool => ['tokens_used', 'sessions'].map(k => Number(tool.metrics[k]) || 0);
   const toolColor = {};
-  [...topLevel].sort((a, b) => usage(b)[0] - usage(a)[0] || usage(b)[1] - usage(a)[1]).forEach((tool, i) => {
+  [...topLevel].sort((a, b) => (folded ? named.includes(b) - named.includes(a) : 0) || usage(b)[0] - usage(a)[0] || usage(b)[1] - usage(a)[1]).forEach((tool, i) => {
     const builtIn = AI_TOOLS.find(x => x.key === tool.key)?.color;
-    toolColor[tool.key] = tool.color && tool.color !== builtIn ? safeColor(tool.color) : t.tools[i % t.tools.length];
+    toolColor[tool.key] = tool.color && tool.color !== builtIn ? safeColor(tool.color)
+      : folded && !named.includes(tool) ? t.textMuted : t.tools[i];
   });
   const colorOf = key => toolColor[key] || t.tools[0];
   const dot = key => '<span class="dot" style="background:' + colorOf(key) + '"></span>';
@@ -336,17 +345,15 @@ export function generateHTML(input) {
     candidates.sort((a, b) => (b.key === 'tokens_used') - (a.key === 'tokens_used'));
     return candidates.reduce((best, m) => (maxShare(m) < maxShare(best) ? m : best));
   }
-  const primary  = pickDonutMetric();
   const dTotal   = topLevel.reduce((s, t2) => s + (t2.metrics[primary ? primary.key : ''] || 0), 0) || 1;
   let cumAngle   = 0;
   let donutSegs  = '';
   let donutLegend = '';
-  const legendRows = topLevel.filter(tool => (tool.metrics[primary ? primary.key : ''] || 0) > 0).slice(0, 8);
+  const legendRows = named.map(tool => ({ name: tool.name, color: colorOf(tool.key), value: tool.metrics[primary.key] }));
+  if (rest.length) legendRows.push({ name: rest.length + ' more tools', color: t.textMuted, value: rest.reduce((n, tool) => n + tool.metrics[primary.key], 0) });
 
-  for (const tool of [...topLevel].sort((a, b) => (b.metrics[primary?.key] || 0) - (a.metrics[primary?.key] || 0))) {
-    const val = tool.metrics[primary ? primary.key : ''] || 0;
-    if (val === 0) continue;
-    const angle = (val / dTotal) * 360;
+  for (const row of legendRows) {
+    const angle = (row.value / dTotal) * 360;
     const cx = 70, cy = 70, ro = 68, ri = 47;
     const a1 = (cumAngle - 90) * Math.PI / 180;
     const a2 = (cumAngle + angle - 90) * Math.PI / 180;
@@ -356,14 +363,14 @@ export function generateHTML(input) {
       + ' L ' + (cx+ri*Math.cos(a2)) + ' ' + (cy+ri*Math.sin(a2))
       + ' A ' + ri + ' ' + ri + ' 0 ' + lg + ' 0 ' + (cx+ri*Math.cos(a1)) + ' ' + (cy+ri*Math.sin(a1))
       + ' Z';
-    donutSegs += '<path d="' + d + '" fill="' + colorOf(tool.key) + '" stroke="' + t.surfaceAlt + '" stroke-width="1.5"/>';
+    donutSegs += '<path d="' + d + '" fill="' + row.color + '" stroke="' + t.surfaceAlt + '" stroke-width="1.5"/>';
     cumAngle += angle;
   }
 
   // Under half a percent is still some usage: never "0%".
-  const share = tool => { const x = (tool.metrics[primary ? primary.key : ''] || 0) / dTotal * 100; return x > 0 && x < 0.5 ? '&lt;1%' : Math.round(x) + '%'; };
-  for (const tool of [...legendRows].sort((a, b) => b.metrics[primary.key] - a.metrics[primary.key])) {
-    donutLegend += '<div class="leg-item">' + dot(tool.key) + '<span class="leg-name">' + tool.name + '</span><span class="leg-pct">' + share(tool) + '</span></div>';
+  const share = row => { const x = row.value / dTotal * 100; return x > 0 && x < 0.5 ? '&lt;1%' : Math.round(x) + '%'; };
+  for (const row of legendRows) {
+    donutLegend += '<div class="leg-item"><span class="dot" style="background:' + row.color + '"></span><span class="leg-name">' + row.name + '</span><span class="leg-pct">' + share(row) + '</span></div>';
   }
   // ── Top models, across tools ───────────────────────────────────────────────
   const modelTotals = new Map();
@@ -377,7 +384,7 @@ export function generateHTML(input) {
   // One tool has no split to show, so its models get the full width.
   const donutHtml = legendRows.length > 1
     ? '<section class="panel"><div class="panel-head"><h2 class="label">' + primary.label.replace(/ Used$/, '') + ' by tool</h2></div><div class="donut">'
-      + '<svg viewBox="0 0 140 140" font-family="' + SVG_FONT + '" role="img" aria-label="' + primary.label + ' by tool: ' + legendRows.map(tool => tool.name + ' ' + share(tool)).join(', ') + '">' + donutSegs
+      + '<svg viewBox="0 0 140 140" font-family="' + SVG_FONT + '" role="img" aria-label="' + primary.label + ' by tool: ' + legendRows.map(row => row.name + ' ' + share(row)).join(', ') + '">' + donutSegs
       + '<text x="70" y="77" text-anchor="middle" font-size="19" fill="' + t.text + '" font-weight="700">' + fmtVal(totals[primary.key], primary) + '</text></svg>'
       + '<div class="legend">' + donutLegend + '</div></div></section>' : '';
   const pairHtml = donutHtml || modelsHtml ? '<div class="pair' + (donutHtml && modelsHtml ? '' : ' one') + '">' + donutHtml + modelsHtml + '</div>' : '';
