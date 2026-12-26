@@ -108,7 +108,7 @@ Each tool contributes what it actually records. A dash in the report means that 
 | <picture><source media="(prefers-color-scheme: dark)" srcset="website/src/assets/tools/copilot-dark.svg" /><img src="website/src/assets/tools/copilot.svg" width="22" height="22" alt="" /></picture> | GitHub Copilot CLI | Sessions, tokens, cost, models |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="website/src/assets/tools/grok-dark.svg" /><img src="website/src/assets/tools/grok.svg" width="22" height="22" alt="" /></picture> | Grok Build | Sessions, tokens, recorded cost, models |
 | <img src="website/src/assets/tools/muse-code.svg" width="22" height="22" alt="" /> | Muse Code | Sessions, tokens, estimated cost, models |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="website/src/assets/tools/cline-dark.png" /><img src="website/src/assets/tools/cline.svg" width="22" height="22" alt="" /></picture> | Cline | Sessions, tokens, recorded cost, models. Includes Cline CLI. |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="website/src/assets/tools/cline-dark.svg" /><img src="website/src/assets/tools/cline.svg" width="22" height="22" alt="" /></picture> | Cline | Sessions, tokens, recorded cost, models. Includes Cline CLI. |
 | <img src="website/src/assets/tools/roo-code.png" width="22" height="22" alt="" /> | Roo Code | Tasks, tokens, recorded cost |
 | <img src="website/src/assets/tools/kilo-code.svg" width="22" height="22" alt="" /> | Kilo Code | Sessions, tokens, recorded cost |
 | <img src="website/src/assets/tools/aider.png" width="22" height="22" alt="" /> | Aider | Sessions, AI-attributed commits and lines |
