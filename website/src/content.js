@@ -20,7 +20,7 @@ import grok from './assets/tools/grok.svg';
 import grokDark from './assets/tools/grok-dark.svg';
 import museCode from './assets/tools/muse-code.svg';
 import cline from './assets/tools/cline.svg';
-import clineDark from './assets/tools/cline-dark.png';
+import clineDark from './assets/tools/cline-dark.svg';
 import rooCode from './assets/tools/roo-code.png';
 import kiloCode from './assets/tools/kilo-code.svg';
 import aider from './assets/tools/aider.png';
