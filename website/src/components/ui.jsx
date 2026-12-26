@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import capture from '../data/terminal-capture.json';
 import sizes from '../data/shot-sizes.json';
 
@@ -21,19 +21,29 @@ export function Shot({ name, mobile, alt, eager = false, ...rest }) {
 }
 
 // ── Theme (site light/dark; independent of report themes) ───────────────────
+// <html data-theme> is the source: the script in each page's <head> sets it before first paint.
+// The built HTML is the light page; a saved dark theme is picked up as React takes over.
+const siteTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+const onSiteTheme = (notify) => {
+  window.addEventListener('sp-theme', notify);
+  return () => window.removeEventListener('sp-theme', notify);
+};
 export function useSiteTheme() {
-  const [theme, setTheme] = useState(() =>
-    typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  const theme = useSyncExternalStore(onSiteTheme, siteTheme, () => 'light');
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#000000' : '#ffffff');
-    try { localStorage.setItem('sp-theme', theme); } catch { /* storage unavailable */ }
   }, [theme]);
   useEffect(() => {   // enable colour transitions only after first paint (no flash on load)
     const id = requestAnimationFrame(() => document.documentElement.classList.add('theme-ready'));
     return () => cancelAnimationFrame(id);
   }, []);
-  return [theme, useCallback(() => setTheme(t => (t === 'dark' ? 'light' : 'dark')), [])];
+  const toggle = useCallback(() => {
+    const next = siteTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('sp-theme', next); } catch { /* storage unavailable */ }
+    window.dispatchEvent(new Event('sp-theme'));
+  }, []);
+  return [theme, toggle];
 }
 
 // ── Reveal on scroll (one-shot, respects reduced motion via CSS) ────────────

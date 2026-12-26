@@ -10,6 +10,7 @@
       // Apply the saved site theme before first paint (default: light).
       try { if (localStorage.getItem('sp-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
     </script>
+    <noscript><style>.reveal { opacity: 1 !important; transform: none !important; }</style></noscript>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
