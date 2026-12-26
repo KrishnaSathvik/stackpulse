@@ -123,7 +123,7 @@ export function codexViewWithoutConfig(home) {
  */
 export function codexOnlyEnv(codexDir, emptyDir) {
   const unset = ['CLAUDE_CONFIG_DIR', 'OPENCODE_DATA_DIR', 'GEMINI_DATA_DIR', 'QWEN_DATA_DIR', 'KIMI_DATA_DIR',
-    'ANTIGRAVITY_DATA_DIR', 'KILO_DATA_DIR', 'PI_AGENT_DIR'];
+    'ANTIGRAVITY_DATA_DIR', 'KILO_DATA_DIR', 'PI_AGENT_DIR', 'COPILOT_HOME', 'COPILOT_OTEL_FILE_EXPORTER_PATH', 'GROK_HOME', 'CLINE_DATA_DIR'];
   return {
     CODEX_HOME: codexDir, HOME: emptyDir, USERPROFILE: emptyDir, XDG_DATA_HOME: emptyDir, XDG_CONFIG_HOME: emptyDir,
     ...Object.fromEntries(unset.map(k => [k, undefined])),

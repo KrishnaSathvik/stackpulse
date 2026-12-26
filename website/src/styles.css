@@ -268,7 +268,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 /* ─── 4. Integrations wall ───────────────────────────────────────────────── */
 .wall { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
 .wall li { background: var(--bg); }
-.wall__lead { grid-column: span 2; padding: clamp(24px, 3vw, 40px); display: flex; flex-direction: column; justify-content: center; }
+.wall__lead { grid-column: span 3; padding: clamp(24px, 3vw, 40px); display: flex; flex-direction: column; justify-content: center; }
 .wall__lead h2 { font-size: clamp(28px, 2.8vw, 38px); margin-top: 18px; }
 .wall__num { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .wall__lead p { margin-top: 12px; font-size: 16px; max-width: 26em; }
@@ -470,7 +470,7 @@ code, kbd, pre { font-family: var(--font-mono); }
   .theme-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wall__lead { grid-column: 1 / -1; }
-  .wall__tool:last-child { grid-column: 1 / -1; }
+  .wall__tool:last-child { grid-column: span 2; }
   .wall__tool { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 0; padding: 16px; text-align: left; }
   .wall__tool > span:last-child { min-width: 0; }
   .feat--discover, .feat--metrics, .feat--models, .feat--local { grid-column: 1 / -1; }

@@ -32,7 +32,7 @@ function runIn(t, args, env = {}) {
 test('non-TTY run scans and writes a default report without prompting', (t) => {
   const r = runIn(t, [], { COLUMNS: '80' });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /Scan complete · 2 tools detected · 11 not found/);
+  assert.match(r.stdout, /Scan complete · 2 tools detected · 15 not found/);
   assert.match(r.stdout, /Not an interactive terminal/);
   assert.match(r.stdout, /Report generated/);
   assert.doesNotMatch(r.stdout, /twitter\.com|intent\/tweet/, 'no share URL');
@@ -55,7 +55,7 @@ test('--yes with overrides; --details prints models and detection results', (t) 
 test('nothing to report: clear failure, exit 1, no file', (t) => {
   const r = runIn(t, [], { HOME: '/nonexistent-sp-home', USERPROFILE: '/nonexistent-sp-home' });
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /None of the 13 supported tools/);
+  assert.match(r.stdout, /None of the 17 supported tools/);
   assert.match(r.stderr, /No usage data was found/);
   assert.ok(!existsSync(join(r.dir, 'stackpulse.html')));
 });

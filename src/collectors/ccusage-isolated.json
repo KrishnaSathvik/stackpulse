@@ -22,6 +22,38 @@
         "cacheCreationInputTokenCost": 0.00000375,
         "cacheCreationInputTokenCostAbove1hr": 0.000006,
         "cacheReadInputTokenCost": 0.0000003
+      },
+      "meta/muse-spark-1.1": {
+        "inputCostPerToken": 0.00000125,
+        "outputCostPerToken": 0.00000425,
+        "cacheReadInputTokenCost": 0.00000015
+      },
+      "meta/muse-spark-1.2": {
+        "inputCostPerToken": 0.00000125,
+        "outputCostPerToken": 0.00000425,
+        "cacheReadInputTokenCost": 0.00000015
+      },
+      "meta/muse-spark-1.3": {
+        "inputCostPerToken": 0.00000125,
+        "outputCostPerToken": 0.00000425,
+        "cacheReadInputTokenCost": 0.00000015
+      },
+      "muse-spark-1.3-contributor": {
+        "inputCostPerToken": 0.0000001,
+        "outputCostPerToken": 0.0000002,
+        "cacheReadInputTokenCost": 0.000000002
+      },
+      "qwen4-max": {
+        "inputCostPerToken": 0.0000015,
+        "outputCostPerToken": 0.0000045,
+        "cacheCreationInputTokenCost": 0.000001875,
+        "cacheCreationInputTokenCostAbove1hr": 0.000003,
+        "cacheReadInputTokenCost": 0.000000075
+      },
+      "mai-code-1.1-flash": {
+        "inputCostPerToken": 0.0000002,
+        "outputCostPerToken": 0.0000012,
+        "cacheReadInputTokenCost": 0.00000002
       }
     }
   }

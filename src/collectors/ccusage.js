@@ -43,6 +43,9 @@ export const AGENT_TO_TOOL = {
   kimi:        'kimi',
   antigravity: 'antigravity',   // conversation DBs under ~/.gemini/antigravity*
   kilo:        'kilocode',      // Kilo CLI ~/.local/share/kilo/kilo.db
+  copilot:     'copilot',       // GitHub Copilot CLI ~/.copilot/session-state (cost: GitHub's own credits when logged)
+  grok:        'grok',          // Grok Build ~/.grok/sessions (finished turns)
+  cline:       'cline',         // Cline extension tasks and Cline CLI sessions
 };
 
 export class CollectorError extends Error {
@@ -73,8 +76,8 @@ export function resolveCcusage() {
 // StackPulse's numbers, so always pass our own config. Data-location environment
 // variables (CLAUDE_CONFIG_DIR, CODEX_HOME, …) still apply.
 // The file also holds list prices (USD per token) for models the pinned collector does
-// not price yet, copied from the maker's pricing page. Drop an entry once a collector
-// upgrade prices that model; tests/models/pricing.test.js says when.
+// not price yet, or prices at a reseller's rate, copied from the maker's pricing page. Drop
+// an entry once a collector upgrade gets that model right; tests/models/pricing.test.js says when.
 const ISOLATED_CONFIG = fileURLToPath(new URL('./ccusage-isolated.json', import.meta.url));
 
 function buildArgs(opts) {
@@ -170,7 +173,8 @@ let pendingKey = null;
 
 /** Memoized: every adapter in one scan shares a single collector run. */
 const LOCATION_ENV = ['HOME', 'USERPROFILE', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'OPENCODE_DATA_DIR', 'GEMINI_DATA_DIR',
-  'QWEN_DATA_DIR', 'KIMI_DATA_DIR', 'ANTIGRAVITY_DATA_DIR', 'KILO_DATA_DIR', 'PI_AGENT_DIR', 'XDG_DATA_HOME', 'TZ'];
+  'QWEN_DATA_DIR', 'KIMI_DATA_DIR', 'ANTIGRAVITY_DATA_DIR', 'KILO_DATA_DIR', 'PI_AGENT_DIR',
+  'COPILOT_HOME', 'COPILOT_OTEL_FILE_EXPORTER_PATH', 'GROK_HOME', 'CLINE_DATA_DIR', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'TZ'];
 
 export function getCcusageReport(opts = {}) {
   // Keyed on everything that changes what the collector reads, so a second scan of

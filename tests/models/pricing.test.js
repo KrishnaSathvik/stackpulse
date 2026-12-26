@@ -19,9 +19,19 @@ const GPT = {
   'gpt-6.3-astra': [8, 40, 0.4], 'gpt-6.2-astra': [8, 40, 0.4], 'gpt-6.2-sol': [2, 10, 0.1], 'gpt-6.1-sol': [2, 10, 0.1],
   'gpt-6.1-terra': [1, 5, 0.05], 'gpt-6-luna': [0.1, 0.5, 0.01], 'gpt-5.6-sol': [5, 30, 0.5],
 };
+// Read through Cline's log format, which records any maker's model.
+const OTHERS = {
+  'muse-wonder-1.0': [4, 20, 0.2], 'muse-spark-1.3': [1.25, 4.25, 0.15], 'muse-spark-1.2': [1.25, 4.25, 0.15], 'muse-spark-1.1': [1.25, 4.25, 0.15],
+  'meta/muse-spark-1.3': [1.25, 4.25, 0.15], 'muse-spark-1.3-contributor': [0.1, 0.2, 0.002],
+  'muse-ember-1.1': [0.07, 0.35, 0.002], 'muse-ember-1.0': [0.1, 0.5, 0.004],
+  'grok-4.7': [2, 6, 0.5], 'grok-4.6': [2, 6, 0.5], 'grok-4.5': [2, 6, 0.3],
+  'qwen4-max': [1.5, 4.5, 0.075], 'glm-5.4': [1.4, 4.4, 0.26], 'glm-5.3-flash': [0.15, 0.5, 0.03], 'MiniMax-M4': [0.8, 3.1, 0.05],
+  'gemini-helium': [1.5, 7.5, 0.075], 'gemini-4-carbon': [4, 20, 0.2], 'mai-code-1.1-flash': [0.2, 1.2, 0.02],
+  'claude-opus-5.6': [4, 20, 0.2], 'anthropic/claude-sonnet-5.6': [2, 10, 0.1],
+};
 const N = 10_000;   // small enough to stay below every long-context price step
 
-async function costs(t, { claude = {}, gpt = {}, config } = {}) {
+async function costs(t, { claude = {}, gpt = {}, others = {}, config } = {}) {
   let i = 0;
   const files = {};
   for (const m of Object.keys(claude)) {
@@ -37,6 +47,10 @@ async function costs(t, { claude = {}, gpt = {}, config } = {}) {
       { timestamp: ts, type: 'turn_context', payload: { model: m } },
       { timestamp: ts, type: 'event_msg', payload: { type: 'token_count', info: { last_token_usage: u, total_token_usage: u } } });
   }
+  for (const m of Object.keys(others)) {
+    files[`.cline/data/tasks/o${++i}/ui_messages.json`] = [{ ts: Date.parse('2026-12-22T12:00:00Z') + i, type: 'say', say: 'api_req_started', modelInfo: { modelId: m, providerId: 'x', mode: 'act' },
+      text: JSON.stringify({ tokensIn: N, tokensOut: N, cacheReads: N, cacheWrites: 0 }) }];
+  }
   withHome(t, files);
   delete process.env.CLAUDE_CONFIG_DIR; delete process.env.CODEX_HOME;
   const { tools } = normalizeCcusageReport(await runCcusage(config ? { configPath: config } : {}));
@@ -44,8 +58,8 @@ async function costs(t, { claude = {}, gpt = {}, config } = {}) {
 }
 
 test('recent models are priced at their published rates', { skip }, async (t) => {
-  const got = await costs(t, { claude: CLAUDE, gpt: GPT });
-  for (const [id, [input, output, cached]] of Object.entries({ ...CLAUDE, ...GPT })) {
+  const got = await costs(t, { claude: CLAUDE, gpt: GPT, others: OTHERS });
+  for (const [id, [input, output, cached]] of Object.entries({ ...CLAUDE, ...GPT, ...OTHERS })) {
     const m = got[id];
     assert.ok(m, `${id} is reported`);
     const expected = (input * N + cached * N + output * (m.tokens - 2 * N)) / 1e6;
@@ -61,6 +75,9 @@ test('prices StackPulse adds itself are still needed', { skip }, async (t) => {
   const { join } = await import('node:path');
   const config = join(mkdtempSync(join(tmpdir(), 'sp-config-')), 'empty.json');
   writeFileSync(config, '{}');
-  const got = await costs(t, { claude: own, config });
-  for (const id of Object.keys(own)) assert.equal(got[id].cost_usd, null, `${id} is now priced by the collector`);
+  const got = await costs(t, { others: own, config });
+  for (const [id, p] of Object.entries(own)) {
+    const ours = N * (p.inputCostPerToken + p.outputCostPerToken + p.cacheReadInputTokenCost);
+    assert.ok(got[id].cost_usd == null || Math.abs(got[id].cost_usd - ours) > 1e-6, `${id} is now priced correctly by the collector`);
+  }
 });

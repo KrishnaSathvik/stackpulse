@@ -14,6 +14,13 @@ import pi from './assets/tools/pi.svg';
 import qwen from './assets/tools/qwen-code.svg';
 import kimi from './assets/tools/kimi.png';
 import antigravity from './assets/tools/antigravity.svg';
+import copilot from './assets/tools/copilot.svg';
+import copilotDark from './assets/tools/copilot-dark.svg';
+import grok from './assets/tools/grok.svg';
+import grokDark from './assets/tools/grok-dark.svg';
+import museCode from './assets/tools/muse-code.svg';
+import cline from './assets/tools/cline.svg';
+import clineDark from './assets/tools/cline-dark.png';
 import rooCode from './assets/tools/roo-code.png';
 import kiloCode from './assets/tools/kilo-code.svg';
 import aider from './assets/tools/aider.png';
@@ -30,7 +37,7 @@ export const NAV = [
 
 const FULL = 'Sessions, tokens, estimated cost and models';
 
-// The 13 integrations the CLI scans for. `bleed`: the icon is already an app tile.
+// The 17 integrations the CLI scans for. `bleed`: the icon is already an app tile.
 export const TOOLS = [
   { name: 'Claude Code', reports: FULL, icon: claudeCode },
   { name: 'OpenAI Codex', reports: FULL, icon: codex, bleed: true },
@@ -42,6 +49,10 @@ export const TOOLS = [
   { name: 'Qwen Code', reports: FULL, icon: qwen },
   { name: 'Kimi CLI', reports: FULL, icon: kimi, bleed: true, note: 'Kimi CLI and Kimi Code' },
   { name: 'Antigravity', reports: FULL, icon: antigravity },
+  { name: 'Copilot CLI', reports: 'Sessions, tokens, cost and models', icon: copilot, iconDark: copilotDark, note: 'GitHub Copilot CLI' },
+  { name: 'Grok Build', reports: 'Sessions, tokens, recorded cost and models', icon: grok, iconDark: grokDark },
+  { name: 'Muse Code', reports: FULL, icon: museCode },
+  { name: 'Cline', reports: 'Sessions, tokens, recorded cost and models', icon: cline, iconDark: clineDark, note: 'Cline extension and Cline CLI' },
   { name: 'Roo Code', reports: 'Tasks, tokens and recorded cost', icon: rooCode, bleed: true },
   { name: 'Kilo Code', reports: 'Sessions, tokens and recorded cost', icon: kiloCode, bleed: true },
   { name: 'Aider', reports: 'Sessions, AI-attributed commits and lines', icon: aider, bleed: true },
@@ -128,9 +139,9 @@ export const METRIC_KEYS = [
   ['files_edited', 'Files Edited', 'Files edited by AI'],
   ['bugs_fixed', 'Bugs Fixed', 'Bugs resolved with AI help'],
 ];
-export const TOOL_KEYS = ['claude_code', 'codex', 'opencode', 'amp', 'pi', 'gemini', 'qwen', 'kimi', 'cursor', 'antigravity', 'roocode', 'kilocode', 'aider'];
+export const TOOL_KEYS = ['claude_code', 'codex', 'opencode', 'amp', 'pi', 'gemini', 'qwen', 'kimi', 'cursor', 'antigravity', 'copilot', 'grok', 'muse', 'cline', 'roocode', 'kilocode', 'aider'];
 
-// Docs content. Every command and flag here matches `stackpulse --help` (3.6.0).
+// Docs content. Every command and flag here matches `stackpulse --help` (3.7.0).
 // Text in backticks renders as inline code.
 export const DOCS = {
   // CLI reference: [flag or command, purpose, example]; grouped for scanning.
@@ -167,8 +178,9 @@ export const DOCS = {
     ['Uncached input', 'New input sent to the model.'],
     ['Other', 'Tokens a tool counts in its total but does not split by type.'],
     ['est.', 'Estimated at API list prices. Not a subscription bill.'],
-    ['rec.', 'Cost the tool recorded itself (Roo Code, Kilo Code).'],
+    ['rec.', 'Cost the tool recorded itself, such as Grok Build, Cline and Roo Code.'],
     ['—', 'Not recorded by this tool. A real zero shows as $0.00.'],
+    ['mixed', 'Part recorded by the tool, part estimated.'],
     ['≥', 'Lower bound: some usage has no known price and is left out.'],
     ['‡', 'Codex usage with no recorded service tier is priced at the standard rate; the estimate at your configured tier is shown too.'],
     ['GPT-5.6 Luna', 'In Codex, this row also includes auto-review usage, which has no published price and is priced at gpt-5.6-luna rates.'],
@@ -186,6 +198,10 @@ export const DOCS = {
     'Qwen Code': ['Yes', 'Yes', 'est.', 'Yes', ''],
     'Kimi CLI': ['Yes', 'Yes', 'est.', 'Yes', 'Includes Kimi Code'],
     'Antigravity': ['Yes', 'Yes', 'est.', 'Yes', 'Sessions only without conversation history'],
+    'Copilot CLI': ['Yes', 'Yes', 'rec. or est.', 'Yes', 'CLI only, not chat or suggestions in the editor'],
+    'Grok Build': ['Yes', 'Yes', 'rec.', 'Yes', ''],
+    'Muse Code': ['Yes', 'Yes', 'est.', 'Yes', ''],
+    'Cline': ['Yes', 'Yes', 'rec.', 'Yes', 'Includes Cline CLI'],
     'Roo Code': ['Tasks', 'Yes', 'rec.', '—', ''],
     'Kilo Code': ['Yes', 'Yes', 'rec.', '—', ''],
     'Aider': ['Yes', '—', '—', '—', 'AI commits and lines'],

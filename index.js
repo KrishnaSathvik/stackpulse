@@ -28,6 +28,10 @@ import { detect as detectQwen,        parse as parseQwen        } from './parser
 import { detect as detectKimi,        parse as parseKimi        } from './parsers/kimi.js';
 import { detect as detectCursor,      parse as parseCursor      } from './parsers/cursor.js';
 import { detect as detectAntigravity, parse as parseAntigravity } from './parsers/antigravity.js';
+import { detect as detectCopilot,     parse as parseCopilot     } from './parsers/copilot.js';
+import { detect as detectGrok,        parse as parseGrok        } from './parsers/grok.js';
+import { detect as detectMuse,        parse as parseMuse        } from './parsers/muse.js';
+import { detect as detectCline,       parse as parseCline       } from './parsers/cline.js';
 import { detect as detectRooCode,     parse as parseRooCode     } from './parsers/roocode.js';
 import { detect as detectKiloCode,    parse as parseKiloCode    } from './parsers/kilocode.js';
 import { detect as detectAider,       parse as parseAider       } from './parsers/aider.js';
@@ -41,12 +45,14 @@ const PARSERS = {
   claude_code: parseClaudeCode, codex: parseCodex, opencode: parseOpenCode,
   amp: parseAmp, pi: parsePi, gemini: parseGemini, qwen: parseQwen, kimi: parseKimi,
   cursor: parseCursor, antigravity: parseAntigravity,
+  copilot: parseCopilot, grok: parseGrok, muse: parseMuse, cline: parseCline,
   roocode: parseRooCode, kilocode: parseKiloCode, aider: parseAider,
 };
 const DETECTORS = {
   claude_code: detectClaudeCode, codex: detectCodex, opencode: detectOpenCode,
   amp: detectAmp, pi: detectPi, gemini: detectGemini, qwen: detectQwen, kimi: detectKimi,
   cursor: detectCursor, antigravity: detectAntigravity,
+  copilot: detectCopilot, grok: detectGrok, muse: detectMuse, cline: detectCline,
   roocode: detectRooCode, kilocode: detectKiloCode, aider: detectAider,
 };
 

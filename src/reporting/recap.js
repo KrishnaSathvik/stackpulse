@@ -35,7 +35,7 @@ function datesOf(year) {
 export function clipToYear(rec, year) {
   if (!rec) return null;
   const inYear = (rec.daily || []).filter(d => String(d.date).startsWith(`${year}-`));
-  if (rec.provenance?.adapter === 'ccusage' || rec.tool === 'aider') return { ...rec, daily: inYear };
+  if (['ccusage', 'muse-code'].includes(rec.provenance?.adapter) || rec.tool === 'aider') return { ...rec, daily: inYear };
   if (!inYear.length) return null;
   const sum = (k) => inYear.reduce((a, d) => a + (Number(d[k]) || 0), 0);
   const tokens = sum('totalTokens');

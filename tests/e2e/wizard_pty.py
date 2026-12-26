@@ -102,7 +102,7 @@ def run(a, scenario, cols):
 
     # Opening screen and scan summary: one table row per tool with real numbers
     s.expect(r'StackPulse \d+\.\d+\.\d+')
-    s.expect(r'Scan complete · 2 tools detected · 11 not found')
+    s.expect(r'Scan complete · 2 tools detected · 15 not found')
     s.expect(r'Claude Code\s+3\s+14\.7K\s+≥\$0\.04 est\.')
     s.expect(r'Codex\s+1\s+9\.5K\s+\$0\.03 est\.')
     s.expect(r'est\. = estimated at API list prices')

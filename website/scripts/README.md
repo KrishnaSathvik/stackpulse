@@ -7,7 +7,8 @@ tools). No real usage data is involved.
 Regenerate after any change to the CLI output or the report:
 
 ```bash
-# 1. Fictional demo data (Claude Code, Codex, Gemini CLI, Cursor, Aider), up to a given day
+# 1. Fictional demo data (Claude Code, Codex, Gemini CLI, Cursor, Aider), up to a given day.
+#    Add --all for Copilot CLI, Grok Build, Muse Code and Cline too.
 node scripts/make-demo-home.mjs /tmp/sp-demo-2026 2026-12-24   # Node 22.5+, git
 
 # 2. One report per theme, written by the real CLI

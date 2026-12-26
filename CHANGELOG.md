@@ -1,5 +1,32 @@
 # Changelog
 
+## 3.7.0 — 2026-12-26
+
+### Four new tools
+StackPulse now reads 17 tools. The new ones:
+- **GitHub Copilot CLI**: sessions, tokens and models. The cost is what GitHub charged in AI credits when
+  the session recorded it, and an estimate when it did not. Chat and suggestions in the editor are not counted.
+- **Grok Build**: sessions, tokens, models and the cost it recorded.
+- **Cline**: the editor extension and the Cline CLI, with tokens, models and the cost it recorded. Requests
+  that older versions saved without a model name are left out.
+- **Muse Code**, Meta’s coding tool: sessions, tokens and models. It records no cost, so the cost is an
+  estimate from Meta’s prices.
+
+They are in the report, the yearly recap and the details view.
+
+### Model names
+- Easy-to-read names for Muse, Grok, Qwen, GLM, MiniMax, DeepSeek, Mistral, Gemini Helium and MAI-Code
+  models. They used to show as raw IDs like `muse-spark-1.3`.
+- The same model written two ways, such as `claude-opus-5-6` and `claude-opus-5.6`, now has one name, and
+  one row for each tool in the report.
+
+### Corrected prices
+- Qwen4 Max uses Alibaba’s international price. It was about 6% too low.
+- Muse Spark used through a provider name (`meta/muse-spark-1.3`) uses Meta’s own price.
+
+### Report
+- **Share on X** now links to stackpulsecli.com.
+
 ## 3.6.0 — 2026-12-25
 
 ### A new look for the report

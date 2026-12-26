@@ -1,10 +1,11 @@
 /**
  * parsers/vscode-task-history.js
- * Shared reader for Cline-family VS Code extensions (Roo Code, Kilo Code).
+ * Shared reader for Cline-family VS Code extensions (Cline, Roo Code, Kilo Code).
  *
  * Two stores, read in this order and de-duplicated by task id:
  *   1. globalStorage/<extension>/tasks/<id>/history_item.json — authoritative in
- *      current Roo Code (TaskHistoryStore)
+ *      current Roo Code (TaskHistoryStore). Cline keeps all its tasks in one file
+ *      instead, globalStorage/<extension>/state/taskHistory.json
  *   2. VS Code globalState: ONE ItemTable row in
  * globalStorage/state.vscdb, keyed by the extension ID; the value is a JSON
  * object whose `taskHistory` array holds one entry per task:
@@ -69,6 +70,14 @@ export function readTaskFiles(userDir, extensionId) {
   return items;
 }
 
+/** Cline's list of every task, globalStorage/<extension>/state/taskHistory.json. */
+export function readTaskHistoryFile(userDir, extensionId) {
+  try {
+    const items = JSON.parse(readFileSync(join(userDir, 'globalStorage', extensionId.toLowerCase(), 'state', 'taskHistory.json'), 'utf-8'));
+    return Array.isArray(items) ? items.filter(t => t && typeof t === 'object' && t.id) : [];
+  } catch { return []; }
+}
+
 /**
  * @param {object} cfg { tool, extensionId }
  * @param {object} opts { home } for tests
@@ -80,6 +89,7 @@ export function parseTaskHistoryTool({ tool, extensionId }, opts = {}) {
   // the same task in both is counted once (first source wins).
   const sources = [
     ...userDirs.map(d => () => readTaskFiles(d, extensionId)),
+    ...userDirs.map(d => () => readTaskHistoryFile(d, extensionId)),
     ...dbs.map(db => () => readTaskHistory(db, extensionId).map(t => ({ ...t, id: t?.id ?? `${db}:${t?.ts}` }))),
   ];
   if (sources.length === 0) return null;

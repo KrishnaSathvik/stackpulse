@@ -19,6 +19,10 @@ export const AI_TOOLS = [
   { key: 'kimi',        name: 'Kimi CLI',      icon: '◒', color: '#0EA5E9', source: 'jsonl',            hasTokens: true,  hasCost: true  },
   { key: 'cursor',      name: 'Cursor',        icon: '⬢', color: '#6E56CF', source: 'sqlite',           hasTokens: false, hasCost: false },
   { key: 'antigravity', name: 'Antigravity',   icon: '◇', color: '#1A73E8', source: 'sqlite',           hasTokens: false, hasCost: false },
+  { key: 'copilot',     name: 'Copilot CLI',   icon: '◍', color: '#8957E5', source: 'ccusage/copilot',  hasTokens: true,  hasCost: true  },
+  { key: 'grok',        name: 'Grok Build',    icon: '◌', color: '#94A3B8', source: 'ccusage/grok',     hasTokens: true,  hasCost: true  },
+  { key: 'muse',        name: 'Muse Code',     icon: '◠', color: '#0866FF', source: 'jsonl',            hasTokens: true,  hasCost: true  },
+  { key: 'cline',       name: 'Cline',         icon: '▣', color: '#5B6EE1', source: 'ccusage/cline',    hasTokens: true,  hasCost: true  },
   { key: 'roocode',     name: 'Roo Code',      icon: '◁', color: '#00BCD4', source: 'sqlite',           hasTokens: false, hasCost: false },
   { key: 'kilocode',    name: 'Kilo Code',     icon: '▷', color: '#FF6B35', source: 'sqlite',           hasTokens: false, hasCost: false },
   { key: 'aider',       name: 'Aider',         icon: '◈', color: '#16A34A', source: 'git',              hasTokens: false, hasCost: false },
@@ -173,6 +177,20 @@ export function topModels(allData, selectedKeys, manualData = {}) {
   return [...models].map(([name, tokens]) => ({ name, tokens })).sort((a, b) => b.tokens - a.tokens);
 }
 
+/** One row per name: a tool that reached the same model through two providers logs two IDs for it. */
+function rowsByModelName(breakdown) {
+  const rows = new Map();
+  for (const m of breakdown) {
+    const row = rows.get(m.displayName);
+    if (!row) { rows.set(m.displayName, m); continue; }
+    const add = (k) => (row[k] == null && m[k] == null ? null : (row[k] || 0) + (m[k] || 0));
+    const cost = add('cost_usd');
+    rows.set(m.displayName, { ...row, model: null, tokens_used: Math.round(add('tokens_used') * 10) / 10, cost_usd: cost,
+      costStatus: row.costStatus === m.costStatus ? row.costStatus : cost > 0 ? 'partial' : 'unavailable' });
+  }
+  return [...rows.values()].sort((a, b) => (b.tokens_used || 0) - (a.tokens_used || 0));
+}
+
 /**
  * Build the card data passed to generateHTML().
  * @param {object} p
@@ -196,7 +214,7 @@ export function buildCardData({ scanned, scannedSnapshot = snapshotScan(scanned)
     const meta      = toolMeta(key);
     const merged    = { ...(finalAllData[key] || {}) };
     const breakdown = wantsBreakdown
-      ? (merged.modelBreakdown || []).filter(mb => (mb.tokens_used || 0) + (mb.cost_usd || 0) > 0)
+      ? rowsByModelName((merged.modelBreakdown || []).filter(mb => (mb.tokens_used || 0) + (mb.cost_usd || 0) > 0))
       : [];
     // Cost provenance from the adapter; a manually entered cost replaces it.
     const costInfo = manualData[key]?.cost_usd != null

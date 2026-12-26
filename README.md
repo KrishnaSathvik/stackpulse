@@ -105,17 +105,21 @@ Each tool contributes what it actually records. A dash in the report means that 
 | <img src="website/src/assets/tools/qwen-code.svg" width="22" height="22" alt="" /> | Qwen Code | Sessions, tokens, estimated cost, models |
 | <img src="website/src/assets/tools/kimi.png" width="22" height="22" alt="" /> | Kimi CLI | Sessions, tokens, estimated cost, models. Includes Kimi Code. |
 | <img src="website/src/assets/tools/antigravity.svg" width="22" height="22" alt="" /> | Antigravity | Sessions, tokens, estimated cost, models |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="website/src/assets/tools/copilot-dark.svg" /><img src="website/src/assets/tools/copilot.svg" width="22" height="22" alt="" /></picture> | GitHub Copilot CLI | Sessions, tokens, cost, models |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="website/src/assets/tools/grok-dark.svg" /><img src="website/src/assets/tools/grok.svg" width="22" height="22" alt="" /></picture> | Grok Build | Sessions, tokens, recorded cost, models |
+| <img src="website/src/assets/tools/muse-code.svg" width="22" height="22" alt="" /> | Muse Code | Sessions, tokens, estimated cost, models |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="website/src/assets/tools/cline-dark.png" /><img src="website/src/assets/tools/cline.svg" width="22" height="22" alt="" /></picture> | Cline | Sessions, tokens, recorded cost, models. Includes Cline CLI. |
 | <img src="website/src/assets/tools/roo-code.png" width="22" height="22" alt="" /> | Roo Code | Tasks, tokens, recorded cost |
 | <img src="website/src/assets/tools/kilo-code.svg" width="22" height="22" alt="" /> | Kilo Code | Sessions, tokens, recorded cost |
 | <img src="website/src/assets/tools/aider.png" width="22" height="22" alt="" /> | Aider | Sessions, AI-attributed commits and lines |
 
-Cursor does not store tokens or cost locally. If Antigravity has no conversation history, StackPulse reports its session count only.
+Cursor does not store tokens or cost locally. If Antigravity has no conversation history, StackPulse reports its session count only. For GitHub Copilot, only the CLI is counted, not chat or suggestions in the editor. Cline requests saved without a model name, which older versions did, are left out.
 
-Estimated cost is an API list price, not a subscription bill. Roo Code and Kilo Code show the cost those tools recorded. For Codex, usage is priced at the service tier each session recorded. Usage with no recorded tier is priced at the standard rate. If your Codex config sets another tier, such as priority, StackPulse also shows what the estimate would be at that tier. You can add a tool by hand under **Customize report**. Leave any number blank if you do not know it, or enter `0` when the cost really is zero.
+Estimated cost is an API list price, not a subscription bill. Grok Build, Cline, Roo Code and Kilo Code show the cost those tools recorded. Copilot CLI shows what GitHub charged in AI credits when the session recorded it, and an estimate when it did not. For Codex, usage is priced at the service tier each session recorded. Usage with no recorded tier is priced at the standard rate. If your Codex config sets another tier, such as priority, StackPulse also shows what the estimate would be at that tier. You can add a tool by hand under **Customize report**. Leave any number blank if you do not know it, or enter `0` when the cost really is zero.
 
 ## How it works
 
-1. **Run** `npx stackpulse`. It looks for the 13 tools above, reads their local usage, and prints a summary table.
+1. **Run** `npx stackpulse`. It looks for the 17 tools above, reads their local usage, and prints a summary table.
 2. **Generate** the report with defaults, or **customize** the tools, metrics, theme, title, handle, and file name. **View details** shows token types (input, output, cache reads and writes) and per-model usage.
 3. **Open** the HTML report, or choose **Generate and open in browser**. Use **Save as PDF** for the browser print dialog, or **Share on X** for a prefilled post.
 

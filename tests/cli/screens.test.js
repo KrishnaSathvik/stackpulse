@@ -59,7 +59,7 @@ test('scan summary fits every width and keeps every tool, metric and warning', (
     assert.ok(fits(lines, max), `overflow at ${max}:\n${text}`);
     for (const s of ['Claude Code', 'Cursor', 'Kilo Code', '1,840', '$1,834.25 est.', '$0.00 rec.', 'incomplete',
       'state.vscdb timed out', 'Amp could not be read: collector ran out of memory', 'Installed, no usage yet: Gemini CLI',
-      '5 tools detected', '8 not found', 'not a bill']) {
+      '5 tools detected', '12 not found', 'not a bill']) {
       assert.ok(flat(lines).includes(s), `missing "${s}" at ${max}:\n${text}`);
     }
   }
@@ -79,8 +79,8 @@ test('a lower-bound cost is marked ≥ and explained', () => {
 
 test('no tools at all: a clear explanation and a way forward', () => {
   const text = screens.scanSummary(scanOf({}), { max: 80 }).map(stripAnsi).join('\n');
-  assert.match(text, /0 tools detected · 13 not found/);
-  assert.match(text, /None of the 13 supported tools/);
+  assert.match(text, /0 tools detected · 17 not found/);
+  assert.match(text, /None of the 17 supported tools/);
   assert.match(text.replace(/\s+/g, ' '), /Customize report/);
 });
 
@@ -89,7 +89,7 @@ test('one row per tool even with every tool present and a huge model history', (
   const results = Object.fromEntries(AI_TOOLS.map(t => [t.key, { ...claude, modelBreakdown: many }]));
   const lines = screens.scanSummary(scanOf(results), { max: 100 });
   const text = lines.map(stripAnsi).join('\n');
-  assert.match(text, /13 tools detected · 0 not found/);
+  assert.match(text, /17 tools detected · 0 not found/);
   assert.ok(!text.includes('model-1'), 'models are not printed in the summary');
   assert.ok(lines.length < 30, `summary is ${lines.length} lines`);
   const details = screens.toolDetails('claude_code', results.claude_code, { max: 100 }).map(stripAnsi).join('\n');
@@ -109,7 +109,7 @@ test('details show token composition and full model IDs, never truncated', () =>
   }
 });
 
-test('detection details list all 13 tools with a state each', () => {
+test('detection details list all 17 tools with a state each', () => {
   const scan = scanOf({ claude_code: claude }, { failed: { cursor: 'locked' } });
   scan.missing = scan.missing.filter(k => k !== 'cursor');
   const text = screens.detectionDetails(scan, { max: 80 }).map(stripAnsi).join('\n');

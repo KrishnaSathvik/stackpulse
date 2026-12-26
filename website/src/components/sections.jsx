@@ -72,15 +72,15 @@ export function Hero() {
           </p>
           <div className="hero__cta reveal" style={{ '--i': 3 }}><CommandCopy command={COMMAND} /></div>
           <ul className="strip reveal" style={{ '--i': 4 }}>
-            <li><b>13</b> supported tools</li>
+            <li><b>17</b> supported tools</li>
             <li><b>Local</b> files on your disk</li>
             <li><b>Zero</b> accounts or API keys</li>
           </ul>
         </div>
         <div className="hero__visual reveal" style={{ '--i': 2 }}>
           <figure className="hero-tools">
-            <figcaption className="sr-only">The 13 AI coding tools StackPulse reads on your machine.</figcaption>
-            {[TOOLS.slice(0, 4), TOOLS.slice(4, 9), TOOLS.slice(9)].map(row => (
+            <figcaption className="sr-only">The 17 AI coding tools StackPulse reads on your machine.</figcaption>
+            {[TOOLS.slice(0, 4), TOOLS.slice(4, 9), TOOLS.slice(9, 13), TOOLS.slice(13)].map(row => (
               <div key={row[0].name} className="hero-tools__row">
                 {row.map(tool => (
                   <span key={tool.name} className="hero-tools__item" title={tool.name}>
@@ -162,7 +162,7 @@ export function Features() {
           <article className="feat feat--discover reveal">
             <div className="feat__text">
               <h3>Automatic tool discovery</h3>
-              <p>One scan checks all 13 supported tools and shows one row for each tool it found. Press Enter to write the report, or customize it first.</p>
+              <p>One scan checks all 17 supported tools and shows one row for each tool it found. Press Enter to write the report, or customize it first.</p>
             </div>
             <Terminal part="menu" title="npx stackpulse" command=""
               label="A StackPulse scan: five tools found, each with sessions, tokens and estimated cost, then the menu: Generate report, Generate and open in browser, Make my 2026 recap, Customize report, View details, Exit." />
@@ -227,7 +227,7 @@ export function Tools() {
         <ul className="wall reveal">
           <li className="wall__lead">
             <Kicker index="04">Integrations</Kicker>
-            <h2 id="tools-title"><span className="wall__num">13</span> AI coding tools, one report.</h2>
+            <h2 id="tools-title"><span className="wall__num">17</span> AI coding tools, one report.</h2>
             <p>Read straight from the files each tool keeps on your machine.</p>
           </li>
           {TOOLS.map(t => (

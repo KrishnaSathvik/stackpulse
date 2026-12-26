@@ -75,7 +75,7 @@ step('adapter scan from the installed package');
 const scan = `
   const base = ${JSON.stringify(pathToFileURL(join(pkgDir, 'parsers')).href)} + '/';
   const out = {};
-  for (const k of ['claude-code','codex','opencode','amp','pi','gemini','qwen','kimi','cursor','antigravity','roocode','kilocode','aider']) {
+  for (const k of ['claude-code','codex','opencode','amp','pi','gemini','qwen','kimi','cursor','antigravity','copilot','grok','muse','cline','roocode','kilocode','aider']) {
     const m = await import(base + k + '.js');
     if (m.detect()) { const r = await m.parse(); out[k] = r && { s: r.sessions, t: r.tokens?.total, status: r.cost?.status }; }
   }

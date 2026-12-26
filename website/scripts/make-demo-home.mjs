@@ -3,9 +3,10 @@
 // on-disk format, so the real StackPulse CLI can be run against it to produce
 // website screenshots. No real usage data is involved.
 //
-//   node scripts/make-demo-home.mjs <empty-dir> [last day, default 2026-10-31]
+//   node scripts/make-demo-home.mjs <empty-dir> [last day, default 2026-10-31] [--all]
 //
-// Tools: Claude Code, Codex, Gemini CLI, Cursor, Aider. 364 days,
+// Tools: Claude Code, Codex, Gemini CLI, Cursor, Aider, and with --all also Copilot CLI,
+// Grok Build, Muse Code and Cline (the other tools' data stays the same). 364 days,
 // with tools picked up (and Aider dropped) at different points in the year.
 // Needs Node 22.5+ (node:sqlite) for the Cursor database, and git for Aider.
 import { execFileSync } from 'node:child_process';
@@ -29,7 +30,8 @@ const uuid = () => `${hex(8)}-${hex(4)}-4${hex(3)}-8${hex(3)}-${hex(12)}`;
 const write = (rel, text) => { const f = join(home, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); return f; };
 const jsonl = (rows) => rows.map(r => JSON.stringify(r)).join('\n') + '\n';
 
-const LAST = process.argv[3] || '2026-10-31';
+const LAST = process.argv.slice(3).find(a => a !== '--all') || '2026-10-31';
+const ALL = process.argv.includes('--all');
 const END = Date.parse(`${LAST}T00:00:00Z`);
 // A demo that runs into December also uses the models people moved to by then.
 const recent = (date) => LAST > '2026-10-31' && date >= '2026-08-01';
@@ -155,5 +157,48 @@ days.forEach((day, i) => {
   commits++;
 });
 writeFileSync(join(repo, '.aider.chat.history.md'), history);
+
+// ── With --all: Copilot CLI, Grok Build, Muse Code and Cline, in the last few months ─
+if (ALL) days.forEach((day, i) => {
+  const level = activity(day, i);
+  if (!level) return;
+  const date = day.toISOString().slice(0, 10);
+  const turns = (n, each) => { let t = at(day, int(9, 20), int(0, 59)); return Array.from({ length: n }, (_, k) => each(t = new Date(t.getTime() + int(20, 240) * 1000), k + 1)); };
+
+  if (i >= 200 && rand() < 0.45) {
+    const id = uuid(), model = pick([['claude-sonnet-5.6', 3], ['gpt-6.2-sol', 3], ['claude-opus-5.6', 1]]);
+    write(`.copilot/session-state/${id}/events.jsonl`, jsonl(turns(int(4, 12), (t, sequence) => {
+      const cacheReadTokens = int(12_000, 90_000), inputTokens = cacheReadTokens + int(800, 6_000), outputTokens = int(300, 3_000);
+      return { type: 'session.usage_record', id: uuid(), timestamp: t.toISOString(), parentId: null, data: { usage: { model, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens: 0, reasoningTokens: 0,
+        accounting: { sourceSessionId: id, sequence, usageId: uuid() }, copilotUsage: { totalNanoAiu: Math.round((inputTokens * 0.3 + outputTokens * 10) / 1e6 * 1e11) } } } };
+    })));
+  }
+  if (i >= 280 && rand() < 0.4) {
+    const sessionId = uuid(), model = date >= '2026-11-15' ? 'grok-4.7' : 'grok-4.6';
+    write(`.grok/sessions/%2FUsers%2Fdemo%2FProjects%2Fatlas-api/${sessionId}/updates.jsonl`, jsonl(turns(int(2, 7), (t) => {
+      const cachedReadTokens = int(20_000, 140_000), inputTokens = cachedReadTokens + int(2_000, 12_000), outputTokens = int(500, 5_000);
+      const usage = { inputTokens, cachedReadTokens, outputTokens, reasoningTokens: 0, totalTokens: inputTokens + outputTokens,
+        costUsdTicks: Math.round(((inputTokens - cachedReadTokens) * 2 + cachedReadTokens * 0.5 + outputTokens * 6) * 1e4) };
+      return { timestamp: Math.floor(t.getTime() / 1000), params: { sessionId, update: { sessionUpdate: 'turn_completed', prompt_id: uuid(), stop_reason: 'end_turn', usage: { ...usage, modelUsage: { [model]: usage } } },
+        _meta: { agentTimestampMs: t.getTime() } } };
+    })));
+  }
+  if (date >= '2026-09-05' && rand() < 0.5) {
+    const id = uuid(), model = date >= '2026-10-12' ? pick([['muse-spark-1.3', 4], ['muse-wonder-1.0', 2]]) : 'muse-spark-1.3';
+    write(`.local/share/muse/sessions/${date.replace(/-/g, '/')}/${id}/session.jsonl`, jsonl(turns(int(4, 14), (t, sequence) => {
+      const cached = int(15_000, 120_000);
+      return { schema_version: 1, id: uuid(), stream: { kind: 'session', id }, sequence, recorded_at: t.getTime() * 1000, record_type: 'event', payload_type: 'runtime.session', payload_schema_version: 1,
+        payload: { kind: 'run', run_id: uuid(), event: { kind: 'model_completed', model, duration_ms: int(900, 9_000), usage: { input_tokens: cached + int(900, 7_000), output_tokens: int(300, 3_500), cached_tokens: cached, cache_read_tokens: cached, cache_write_tokens: 0, reasoning_tokens: 0 } } } };
+    })));
+  }
+  if (i >= 240 && rand() < 0.35) {
+    const id = at(day, 12).getTime() + i, modelId = pick(recent(date) ? [['claude-sonnet-5-6', 3], ['qwen4-max', 2]] : [['claude-sonnet-4-5-20250929', 1]]);
+    write(`${process.platform === 'darwin' ? 'Library/Application Support' : '.config'}/Code/User/globalStorage/saoudrizwan.claude-dev/tasks/${id}/ui_messages.json`, JSON.stringify(turns(int(3, 10), (t) => {
+      const tokensIn = int(500, 5_000), tokensOut = int(300, 3_000), cacheReads = int(10_000, 80_000);
+      return { ts: t.getTime(), type: 'say', say: 'api_req_started', modelInfo: { modelId, providerId: 'openrouter', mode: 'act' },
+        text: JSON.stringify({ tokensIn, tokensOut, cacheReads, cacheWrites: 0, cost: (tokensIn * 2 + tokensOut * 8 + cacheReads * 0.1) / 1e6 }) };
+    })));
+  }
+});
 
 console.log(JSON.stringify({ home, claudeMsgs, codexTurns, cursorComposers, aiderCommits: commits }));

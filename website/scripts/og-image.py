@@ -26,7 +26,7 @@ p {{ font-size: 25px; line-height: 1.45; color: #a3a3a3; margin: 0 0 36px }}
 <div class="shot"><img src="{card.resolve().as_uri()}"></div>
 <div class="copy"><div class="brand"><img src="{logo.as_uri()}">StackPulse</div>
 <h1>Your AI coding tools.<br><span>One&nbsp;clear picture.</span></h1>
-<p>See your sessions, tokens and cost across 13&nbsp;AI coding tools.</p>
+<p>See your sessions, tokens and cost across 17&nbsp;AI coding tools.</p>
 <div class="cmd"><b>$</b> npx stackpulse</div></div>"""
 with tempfile.TemporaryDirectory() as d:
     HTML(string=html).write_pdf(f'{d}/o.pdf')

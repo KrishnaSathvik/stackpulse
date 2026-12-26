@@ -133,7 +133,7 @@ export default function DocsPage() {
               <p className="doc-note">Needs Node.js 20.12 or newer. To keep it installed: <code>npm install -g stackpulse</code>, then run <code>stackpulse</code>.</p>
               <div className="doc-split">
                 <ol className="steps">
-                  <li><strong>Scan</strong>StackPulse looks for 13 supported tools on this machine and prints sessions, tokens and cost for each one it finds.</li>
+                  <li><strong>Scan</strong>StackPulse looks for 17 supported tools on this machine and prints sessions, tokens and cost for each one it finds.</li>
                   <li><strong>Choose</strong>Press Enter for the default report, or choose <em>Customize report</em> to pick tools, metrics, theme and file name. <em>View details</em> shows token types and models.</li>
                   <li><strong>Open</strong>It writes one standalone HTML file and prints where it saved it. Choose <em>Generate and open in browser</em> to open it straight away.</li>
                   <li><strong>Recap</strong><em>Make my 2026 recap</em> makes one picture of this year. Open it, then press <em>Save image</em>.</li>

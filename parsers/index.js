@@ -1,6 +1,6 @@
 /**
  * parsers/index.js
- * Unified registry for all 14 tool parsers.
+ * Unified registry for all 17 tool parsers.
  * Each parser exports: detect() → boolean, parse(opts) → data | null
  */
 
@@ -14,6 +14,10 @@ export { detect as detectQwen,       parse as parseQwen       } from './qwen.js'
 export { detect as detectKimi,       parse as parseKimi       } from './kimi.js';
 export { detect as detectCursor,     parse as parseCursor     } from './cursor.js';
 export { detect as detectAntigravity,parse as parseAntigravity} from './antigravity.js';
+export { detect as detectCopilot,    parse as parseCopilot    } from './copilot.js';
+export { detect as detectGrok,       parse as parseGrok       } from './grok.js';
+export { detect as detectMuse,       parse as parseMuse       } from './muse.js';
+export { detect as detectCline,      parse as parseCline      } from './cline.js';
 export { detect as detectRooCode,    parse as parseRooCode    } from './roocode.js';
 export { detect as detectKiloCode,   parse as parseKiloCode   } from './kilocode.js';
 export { detect as detectAider,      parse as parseAider      } from './aider.js';
@@ -117,6 +121,42 @@ export const AI_TOOLS = [
     hasCost:   false,
   },
   {
+    key:     'copilot',
+    name:    'Copilot CLI',
+    icon:    '◍',
+    color:   '#8957E5',
+    source:  'ccusage/copilot',
+    hasTokens: true,
+    hasCost:   true,
+  },
+  {
+    key:     'grok',
+    name:    'Grok Build',
+    icon:    '◌',
+    color:   '#94A3B8',
+    source:  'ccusage/grok',
+    hasTokens: true,
+    hasCost:   true,
+  },
+  {
+    key:     'muse',
+    name:    'Muse Code',
+    icon:    '◠',
+    color:   '#0866FF',
+    source:  'jsonl',
+    hasTokens: true,
+    hasCost:   true,
+  },
+  {
+    key:     'cline',
+    name:    'Cline',
+    icon:    '▣',
+    color:   '#5B6EE1',
+    source:  'ccusage/cline',
+    hasTokens: true,
+    hasCost:   true,
+  },
+  {
     key:     'roocode',
     name:    'Roo Code',
     icon:    '◁',
@@ -163,6 +203,10 @@ export async function parseAll(keys = AI_TOOLS.map(t => t.key), opts = {}) {
     kimi:         () => import('./kimi.js').then(m => m.parse(opts)),
     cursor:       () => import('./cursor.js').then(m => m.parse(opts)),
     antigravity:  () => import('./antigravity.js').then(m => m.parse(opts)),
+    copilot:      () => import('./copilot.js').then(m => m.parse(opts)),
+    grok:         () => import('./grok.js').then(m => m.parse(opts)),
+    muse:         () => import('./muse.js').then(m => m.parse(opts)),
+    cline:        () => import('./cline.js').then(m => m.parse(opts)),
     roocode:      () => import('./roocode.js').then(m => m.parse(opts)),
     kilocode:     () => import('./kilocode.js').then(m => m.parse(opts)),
     aider:        () => import('./aider.js').then(m => m.parse(opts)),
@@ -196,6 +240,10 @@ export async function detectAll() {
     kimi:         () => import('./kimi.js').then(m => m.detect()),
     cursor:       () => import('./cursor.js').then(m => m.detect()),
     antigravity:  () => import('./antigravity.js').then(m => m.detect()),
+    copilot:      () => import('./copilot.js').then(m => m.detect()),
+    grok:         () => import('./grok.js').then(m => m.detect()),
+    muse:         () => import('./muse.js').then(m => m.detect()),
+    cline:        () => import('./cline.js').then(m => m.detect()),
     roocode:      () => import('./roocode.js').then(m => m.detect()),
     kilocode:     () => import('./kilocode.js').then(m => m.detect()),
     aider:        () => import('./aider.js').then(m => m.detect()),
