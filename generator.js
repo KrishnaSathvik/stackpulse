@@ -398,7 +398,7 @@ export function generateHTML(input) {
     shareSummary,
     '',
     'Generated with stackpulse',
-    'github.com/KrishnaSathvik/stackpulse',
+    'https://stackpulsecli.com',
   ].join('\n');
   // Share text is plain text: undo the HTML escaping fmtVal applies (e.g. "&lt;$0.01")
   const shareUrl  = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareLines.replace(/&lt;/g, '<'));

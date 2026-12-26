@@ -98,6 +98,11 @@ test('share link is built from raw text, not HTML entities', () => {
   assert.ok(text.startsWith('Me & AI\n'));
 });
 
+test('the shared post ends with the website', () => {
+  const link = generateHTML(card()).match(/https:\/\/twitter\.com\/intent\/tweet\?text=([^"&]+)/)[1];
+  assert.match(decodeURIComponent(link), /Generated with stackpulse\nhttps:\/\/stackpulsecli\.com$/);
+});
+
 test('incomplete coverage is marked on the tool and explained, never shown as complete', () => {
   const html = generateHTML(card({ tools: [{ key: 'antigravity', name: 'Antigravity', color: '#1A73E8',
     metrics: { sessions: 2, tokens_used: null, cost_usd: null },
